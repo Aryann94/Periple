@@ -50,7 +50,8 @@ MAX_DUELS_VILLES_NATURE = 2
 # Les images d'une situation (un plat de rue, un vol court) restent autorisées.
 PROMESSES_INTERDITES = r"\b(langues?|traducteurs?|interprètes?|faune|animal|animaux|safari|sable|gastronomi\w*|sp[ée]cialit[ée]s?|meilleure? (cuisine|table|plage))\b"
 # Style d'écriture du site, contrôlé sur les fichiers qui portent les textes du quiz.
-FICHIERS_STYLE = ["data/quiz_questions.json", "quiz.js", "quiz-moteur.js", "destinations.html"]
+FICHIERS_STYLE = ["data/quiz_questions.json", "quiz.js", "quiz-moteur.js", "destinations.html",
+                 "passeports.html", "budget.html", "navigation.js"]
 STYLE_INTERDIT = (
     r"—|\b(plong\w+|tirer parti|optimis\w+|révolution\w*|libérer le potentiel|transcend\w+|réinvent\w+|"
     r"navigu\w+|rationalis\w+|sublim\w+|crucial\w*|incontournable\w*|fluide\w*|transformateur\w*|"
