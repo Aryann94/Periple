@@ -259,7 +259,7 @@ async function demarrer() {
     taille = cle;
     const grand = mural.matches, tel = etroit.matches, e = $('.echelle');
     vue = grand ? mur : pile;
-    imprimante.cadrer(grand ? null : DETAILS[+!tel], !grand);
+    imprimante.cadrer(grand ? null : DETAILS[+!tel], !grand, grand ? racine.clientHeight - $('.budget-source').offsetTop : 0);
     pile.mesurer({ affichee: !grand, deplie: tel, bord: tel ? 0 : 8, marge: tel ? 16 : 22 });
     if (grand) mur.mesurer(e.offsetLeft - $('.mur').offsetLeft);
     if (loupe > 1) vue.affiner(loupe);
