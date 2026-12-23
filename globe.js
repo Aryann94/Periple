@@ -36,17 +36,23 @@ const rvb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
 function lireMonde(topo) {
   const { scale: [ex, ey], translate: [tx, ty] } = topo.transform;
   const arcs = topo.arcs.map(arc => { let x = 0, y = 0; return arc.map(([dx, dy]) => { x += dx; y += dy; return [x * ex + tx, y * ey + ty]; }); });
-  const anneau = ids => ids.flatMap(i => (i < 0 ? arcs[~i].toReversed() : arcs[i]).slice(0, -1));
-  return topo.objects.pays.geometries.map(g => ({
+  const formes = topo.objects.pays.geometries, usage = arcs.map(() => []), rang = i => (i < 0 ? ~i : i);      // usage : les pays de part et d'autre de chaque frontière
+  formes.forEach((g, n) => (g.arcs || []).flat(Infinity).forEach(i => usage[rang(i)].push(n)));
+  const anneau = (ids, n) => {
+    const r = ids.flatMap(i => (i < 0 ? arcs[~i].toReversed() : arcs[i]).slice(0, -1));
+    r.voisins = ids.flatMap(i => Array(arcs[rang(i)].length - 1).fill(usage[rang(i)].find(v => v !== n) ?? -1));      // un voisin par côté, -1 pour une côte
+    return r;
+  };
+  return formes.map((g, n) => ({
     ...g.properties,
-    morceaux: (!g.type ? [] : g.type === 'Polygon' ? [g.arcs] : g.arcs).map(m => m.map(anneau)),
+    morceaux: (!g.type ? [] : g.type === 'Polygon' ? [g.arcs] : g.arcs).map(m => m.map(ids => anneau(ids, n))),
   }));
 }
 
 // ----- Les touches : un dessus découpé en triangles, et une tranche le long du bord -----
 // place : rang du pays dans la texture. haut : 1 sur le dessus, 0 au pied de la tranche.
 async function mailler(pays) {
-  const dessus = { position: [], place: [], ampleur: [] }, tranche = { position: [], place: [], ampleur: [], haut: [] }, bord = { bout: [], place: [], ampleur: [] };
+  const dessus = { position: [], place: [], ampleur: [] }, tranche = { position: [], place: [], ampleur: [], haut: [] }, bord = { bout: [], place: [], ampleur: [], voisin: [] };
   let ampleur = 1;                       // part de la hauteur que prend le morceau en cours
   const km2 = r => Math.abs(r.reduce((s, [x, y], i) => { const [u, v] = r[(i + 1) % r.length]; return s + (x * v - u * y) * Math.cos(y * RAD); }, 0)) / 2 * 12364;
   const rond = ([lon, lat]) => Array.from({ length: 28 }, (_, i) => { const a = i / 28 * 2 * Math.PI; return [lon + PASTILLE * Math.cos(a) / Math.cos(lat * RAD), lat + PASTILLE * Math.sin(a)]; });
@@ -65,12 +71,12 @@ async function mailler(pays) {
   }
   // La carte est coupée au 180e méridien et au pôle Sud : ce ne sont pas de vrais bords
   const coupure = (a, b) => (Math.abs(a[0]) > 179.99 && Math.abs(b[0]) > 179.99) || (a[1] < -89.9 && b[1] < -89.9);
-  function cote(a, b, n) {
+  function cote(a, b, n, voisin) {
     if (coupure(a, b)) return;
-    if (ecart(a, b) > PAS) { const m = milieu(a, b); cote(a, m, n); cote(m, b, n); return; }
+    if (ecart(a, b) > PAS) { const m = milieu(a, b); cote(a, m, n, voisin); cote(m, b, n, voisin); return; }
     const A = surSphere(...a), B = surSphere(...b);
     for (const [s, h] of [[A, 1], [A, 0], [B, 0], [A, 1], [B, 0], [B, 1]]) { tranche.position.push(...s); tranche.place.push(n); tranche.ampleur.push(ampleur); tranche.haut.push(h); }
-    bord.bout.push(...A, ...B); bord.place.push(n); bord.ampleur.push(ampleur);
+    bord.bout.push(...A, ...B); bord.place.push(n); bord.ampleur.push(ampleur); bord.voisin.push(voisin);
   }
   function forme(anneaux, n) {
     const contours = anneaux.map(r => r.map(p => new THREE.Vector2(...p))), points = anneaux.flat();
@@ -79,7 +85,7 @@ async function mailler(pays) {
       const sens = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
       if (sens > 0) triangle(a, b, c, n); else if (sens < 0) triangle(a, c, b, n);
     }
-    for (const r of anneaux) r.forEach((p, i) => cote(p, r[(i + 1) % r.length], n));
+    for (const r of anneaux) r.forEach((p, i) => cote(p, r[(i + 1) % r.length], n, r.voisins?.[i] ?? -1));
   }
   let debut = performance.now();
   for (const [i, p] of pays.entries()) {
@@ -104,8 +110,7 @@ async function mailler(pays) {
   traits.setIndex([0, 1, 2, 0, 2, 3]);
   traits.setAttribute('boutA', new THREE.InterleavedBufferAttribute(bouts, 3, 0));
   traits.setAttribute('boutB', new THREE.InterleavedBufferAttribute(bouts, 3, 3));
-  traits.setAttribute('place', new THREE.InstancedBufferAttribute(new Float32Array(bord.place), 1));
-  traits.setAttribute('ampleur', new THREE.InstancedBufferAttribute(new Float32Array(bord.ampleur), 1));
+  for (const nom of ['place', 'ampleur', 'voisin']) traits.setAttribute(nom, new THREE.InstancedBufferAttribute(new Float32Array(bord[nom]), 1));
   traits.instanceCount = bord.place.length;
   return { dessus: geometrie(dessus), tranche: geometrie(tranche), traits };
 }
@@ -146,7 +151,8 @@ const TEINTE = `
 `;
 const programme = (uniforms, sommet, pixel, options = {}) => new THREE.ShaderMaterial({ uniforms, vertexShader: COMMUN + sommet, fragmentShader: COMMUN + (pixel.includes('teinte(') ? TEINTE : '') + pixel, ...options });
 
-export async function creerGlobe(canvas, { monde, place, calme = false, auSurvol, auChoix, auZoom, auDessin }) {
+// place(W, H) : centre et rayon du globe. avantImage(dt) : appelé à chaque image, avant le dessin ; la page y déplace ce qui bouge avec le globe.
+export async function creerGlobe(canvas, { monde, place, calme = false, auSurvol, auChoix, auZoom, auDessin, avantImage }) {
   const pays = lireMonde(monde);
   let pastilles = 0;
   pays.forEach(p => { if (p.pastille) p.rang = pastilles++; });
@@ -216,7 +222,8 @@ export async function creerGlobe(canvas, { monde, place, calme = false, auSurvol
       gl_FragColor = vec4(teinte(vX, a) * mix(${TONS[2]}, ${TONS[1]}, l), 1.);
     }`, { side: THREE.DoubleSide }));
   const contour = (epais, haut) => poser(THREE.Mesh, traits, programme(U, HAUTEUR + `
-    attribute vec3 boutA, boutB; uniform vec2 uEcran; uniform float uPixel; varying float vEteint;
+    attribute vec3 boutA, boutB; attribute float voisin; uniform vec2 uEcran; uniform float uPixel; varying float vEteint, vSombre;
+    float ferme(float n, int ligne) { vec3 c = fiche(n, ligne).rgb; return 1. - step(.3, max(c.r, max(c.g, c.b))); }      // 1 : pays couleur encre
     vec4 pose(vec3 p) {                                                      // vu en biais, un trait s'enfoncerait dans la surface d'à côté : on le rapproche de l'œil
       vec4 v = modelViewMatrix * vec4(p * (1.0008 + uRelief * niveau(p) * ${haut.toFixed(1)}), 1.); vec3 oeil = normalize(-v.xyz);
       float f = dot(normalize(normalMatrix * p), oeil);
@@ -225,11 +232,12 @@ export async function creerGlobe(canvas, { monde, place, calme = false, auSurvol
     }
     void main() {
       vec4 a = pose(lieu(boutA)), b = pose(lieu(boutB)); vEteint = fiche(place, 2).z;
+      int ligne = age(normalize(boutA)) < 0. ? 0 : 1; vSombre = voisin < -.5 ? 0. : ferme(place, ligne) * ferme(voisin, ligne);      // entre deux pays fermés, la frontière s'éclaircit : sinon ils feraient une seule tache
       vec2 sens = (b.xy / b.w - a.xy / a.w) * uEcran; float l = length(sens); sens = l > 1e-4 ? sens / l : vec2(1., 0.);
       vec4 c = mix(a, b, position.x);                                        // chaque bout dépasse un peu : les traits se rejoignent dans les angles
       c.xy += (vec2(-sens.y, sens.x) * position.y + sens * (position.x * 2. - 1.) * .6) * ${epais.toFixed(1)} * (ampleur < .5 ? .45 : 1.) * (1. + levee(uChoisi) * 2.) * (1. - .4 * vEteint) / uEcran * c.w;      // trait plus fin sur les petites îles
       gl_Position = c;
-    }`, `uniform vec3 uEncre, uLigne; varying float vEteint; void main() { gl_FragColor = vec4(mix(uEncre, uLigne * .92, vEteint), 1.); }`, { side: THREE.DoubleSide }));
+    }`, `uniform vec3 uEncre, uCreme, uLigne; varying float vEteint, vSombre; void main() { gl_FragColor = vec4(mix(mix(uEncre, uCreme, vSombre * .5), uLigne * .92, vEteint), 1.); }`, { side: THREE.DoubleSide }));
   contour(TRAIT[0], 1);
   contour(TRAIT[1], 0);
 
@@ -283,13 +291,17 @@ export async function creerGlobe(canvas, { monde, place, calme = false, auSurvol
     if (!w || !h) return false;
     if (w === W && h === H) return true;
     W = w; H = h;
-    ({ x: X, y: Y, r: R } = place(W, H));
     const dpr = Math.min(devicePixelRatio || 1, DPR_MAX);
     rendu.setPixelRatio(dpr);
     rendu.setSize(W, H, false);
-    U.uEcran.value.set(W, H); U.uDpr.value = dpr; U.uCentre.value.set(X, H - Y);
-    cadrer();
+    U.uEcran.value.set(W, H); U.uDpr.value = dpr;
+    situer();
     return true;
+  }
+  function situer() {                    // le globe change de place ou de taille dans la page
+    ({ x: X, y: Y, r: R } = place(W, H));
+    U.uCentre.value.set(X, H - Y);
+    cadrer();
   }
   function cadrer() {
     const z = etat.zoom, r = R * z;
@@ -348,6 +360,7 @@ export async function creerGlobe(canvas, { monde, place, calme = false, auSurvol
     const dt = Math.min(0.05, (ms - dernier) / 1000 || 0);
     dernier = ms;
     if (!mesurer()) return;
+    avantImage?.(dt);
     if (!prise && Math.hypot(...elan) > 0.5) {
       tourner(elan[0] * dt, elan[1] * dt);
       elan = elan.map(v => v * Math.exp(-dt * FROTTE));
@@ -517,6 +530,7 @@ export async function creerGlobe(canvas, { monde, place, calme = false, auSurvol
   }
   return {
     montrer, viser,
+    replacer() { if (W) situer(); },       // place() répond autre chose qu'avant
     zoomer: sens => zoomer(ZOOM.cran ** sens),
     // L'avion va du passeport à la destination (ou rentre, sans destination). La Terre tourne pour montrer les deux pays,
     // sauf si on les voit déjà bien. approcher : depuis la recherche, un pays minuscule est montré de plus près à l'arrivée.
@@ -529,7 +543,6 @@ export async function creerGlobe(canvas, { monde, place, calme = false, auSurvol
       if (!b) { if (recule) { zoom(recule); recule = 0; } return; }
       const face = new THREE.Vector3(...surSphere(etat.lon, etat.lat)), w = a.angleTo(b), petit = pres && vers.pastille && w > .25;
       const voisins = Math.min(4, 110 / (w * R));                    // deux pays trop proches à l'écran : on s'approche pour les écarter
-      const sud = W < 760 && w > .4 ? 14 : 0;                        // téléphone : la fiche couvre le bas du globe
       const large = 52 * RAD / etat.zoom;
       if (voisins <= etat.zoom && !petit && !precis && face.angleTo(a) < large && face.angleTo(b) < large) return;
       if (voisins > 1.05) { recule ||= butZoom; zoom(Math.max(voisins, recule)); } else if (etat.zoom > 1.001 && w > large) { zoom(1); recule = 0; }
@@ -537,7 +550,7 @@ export async function creerGlobe(canvas, { monde, place, calme = false, auSurvol
       const k = precis || petit ? 1 : w < 1e-4 ? 1 : 1 - Math.min(w / 2, 50 * RAD) / w, m = a.clone().multiplyScalar(Math.sin((1 - k) * w)).addScaledVector(b, Math.sin(k * w));
       if (m.lengthSq() < 1e-9) m.copy(b);
       m.normalize();
-      regarder(Math.atan2(m.x, m.z) / RAD, precis || petit ? Math.asin(m.y) / RAD : Math.max(-40 - sud, Math.asin(m.y) / RAD * (1 - .15 * Math.min(1, w)) - 16 * Math.min(1, w) - sud), Math.max(1.1, duree));      // vu d'un peu plus au sud : le vol se dessine en courbe
+      regarder(Math.atan2(m.x, m.z) / RAD, precis || petit ? Math.asin(m.y) / RAD : Math.max(-40, Math.asin(m.y) / RAD * (1 - .15 * Math.min(1, w)) - 16 * Math.min(1, w)), Math.max(1.1, duree));      // vu d'un peu plus au sud : le vol se dessine en courbe
       if (petit) approche = setTimeout(() => { recule ||= butZoom; zoom(Math.max(butZoom, 3.2)); }, calme ? 0 : duree * 600);
     },
     // Où écrire les noms du départ et de l'arrivée : [x, y] en px, ou null quand le point est derrière la Terre
