@@ -36,7 +36,8 @@ void main() {
   vec2 v = onde(uv) * ecran.y; float c = cos(angle), n = sin(angle);
   vec2 q = p - vec2(c * v.x + n * v.y, c * v.y - n * v.x);                          // l'eau emporte la carte : on lit un peu en amont
   vec2 b = demi - trait; float r = max(rayon - trait, 0.);
-  vec3 k = mix(ombre, creme, dedans(boite(q + vec2(0., 2. * relief), b, r)));       // la même tranche que les touches du site
+  vec3 k = mix(sable, creme, dedans(boite(q + vec2(0., 2. * relief), b, r)));      // la même tranche que les touches du site : deux ombres, puis l'encre
+  k = mix(ombre, k, dedans(boite(q + vec2(0., 1.5 * relief), b, r)));
   k = mix(tranche, k, dedans(boite(q + vec2(0., relief), b, r)));
   k = mix(encre, k, dedans(boite(q, b, r)));
   vec2 f = q - fenetre; float bord = boite(f, fenetreDemi, fenetreRayon);

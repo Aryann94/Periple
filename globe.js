@@ -26,7 +26,10 @@ const HOULE    = 0.6;                  // part de l'ondulation de la page Pays :
 // Le toon de l'astronaute (scene.js) : même soleil, même frontière entre les deux tons. Changer les deux ensemble.
 const SOLEIL   = [2, 3, 6];            // droite, haut, vers nous
 const FRONTIERE = 0.12;                // SHADE_AT de scene.js (0,56), ramené entre -1 et 1
-const TONS     = [0.9, 0.78, 0.58];   // part de couleur qui reste : dessus à l'ombre, tranche au soleil, tranche à l'ombre. Un dessus plus sombre ressemblerait à un autre statut
+const TONS     = [0.78, 0.58];         // part de couleur qui reste à une tranche : au soleil, à l'ombre
+// Les deux ombres du globe, à bord net comme sur le globe du quiz : où chacune commence (1 face au soleil, -1 à l'opposé), et la part de couleur qui reste à un pays.
+// La mer s'assombrit franchement (--sand et --sand-2, les bandes des lettres). Un pays, à peine : sa couleur est la donnée, et sous 0,8 un « visa en ligne » se lirait « visa à demander ».
+const OMBRES   = [[0.2, 0.92], [-0.06, 0.84]];
 const TRAIT    = [1.7, 2, 2.2];        // px : contour des pays en haut de la touche, à son pied, et bord du globe
 const RAD = Math.PI / 180;
 
@@ -167,6 +170,11 @@ const TEINTE = `
     return mix(c, uMer * .97, fiche(place, 2).z * ${ETEINT.part});
   }
 `;
+// Les deux ombres, posées l'une sur l'autre. Leur bord ne s'adoucit que sur un pixel.
+const OMBRER = `
+  float cache(float d, float seuil) { float w = fwidth(d) * .6; return 1. - smoothstep(-w, w, d - seuil); }
+  vec3 ombrer(vec3 n, vec3 clair, vec3 une, vec3 deux) { float d = dot(normalize(n), SOLEIL); return mix(mix(clair, une, cache(d, ${OMBRES[0][0].toFixed(3)})), deux, cache(d, ${OMBRES[1][0].toFixed(3)})); }
+`;
 // L'eau remuée par la souris (courant.js) : elle fait onduler tout ce qui est posé sur la Terre, et laisse sa trace sur la mer et autour, jamais sur un pays
 export const onduler = sommet => `${ONDE} uniform float uForme;      // uForme : largeur de l'écran sur sa hauteur
   ${sommet.replace('void main()', 'void placer()')}
@@ -177,7 +185,7 @@ const EAU = `
   vec2 surEau() { vec2 p = gl_FragCoord.xy / uDpr / uEcran; return vec2(p.x, 1. - p.y); }
   float trace() { return dot(tracee(surEau()), vec2(${APLATS.jour.map(v => v.toFixed(2)).join(', ')})); }
 `;
-const programme = (uniforms, sommet, pixel, options = {}) => new THREE.ShaderMaterial({ uniforms, vertexShader: COMMUN + (sommet.includes('modelViewMatrix') ? onduler(sommet) : sommet), fragmentShader: COMMUN + (pixel.includes('teinte(') ? TEINTE : '') + (pixel.includes('surEau(') || pixel.includes('trace()') ? EAU : '') + pixel, ...options });
+const programme = (uniforms, sommet, pixel, options = {}) => new THREE.ShaderMaterial({ uniforms, vertexShader: COMMUN + (sommet.includes('modelViewMatrix') ? onduler(sommet) : sommet), fragmentShader: COMMUN + (pixel.includes('teinte(') ? TEINTE : '') + (pixel.includes('ombrer(') ? OMBRER : '') + (pixel.includes('surEau(') || pixel.includes('trace()') ? EAU : '') + pixel, ...options });
 
 // place(W, H) : centre et rayon du globe ; ouvre : au téléphone, le gros plan prend tout l'écran au lieu de rester dans le hublot.
 // avantImage(dt) : appelé à chaque image, avant le dessin ; la page y déplace ce qui bouge avec le globe.
@@ -203,7 +211,7 @@ export async function creerGlobe(canvas, { monde, place, gene, souffler, calme =
     uPays: { value: texture }, uSource: { value: new THREE.Vector3(0, 0, 1) }, uTemps: { value: 99 }, uRelief: { value: RELIEF },
     uEncre: { value: encre }, uCreme: { value: new THREE.Vector3(...teinte('--cream')) },
     uSurvol: { value: [new THREE.Vector2(-9, 0), new THREE.Vector2(-9, 0)] }, uChoisi: { value: [new THREE.Vector2(-9, 0), new THREE.Vector2(-9, 0)] }, uPastille: { value: 1 },
-    uCentre: { value: new THREE.Vector2() }, uRayons: { value: new THREE.Vector4() }, uDpr: { value: 1 }, uMer: { value: new THREE.Vector3(...teinte('--globe-papier')) }, uOmbre: { value: new THREE.Vector3(...teinte('--globe-papier-ombre')) },
+    uCentre: { value: new THREE.Vector2() }, uRayons: { value: new THREE.Vector4() }, uDpr: { value: 1 }, uMer: { value: new THREE.Vector3(...teinte('--globe-papier')) }, uOmbre: { value: new THREE.Vector3(...teinte('--sand')) }, uOmbre2: { value: new THREE.Vector3(...teinte('--sand-2')) },
     uLigne: { value: new THREE.Vector3(...teinte('--globe-ligne')) }, uEcran: { value: new THREE.Vector2(1, 1) }, uForme: { value: 1 }, eauVitesse: { value: new THREE.ExternalTexture() }, eauTrace: { value: new THREE.ExternalTexture() }, uBord: { value: 0.1 }, uPixel: { value: 0.004 },
   };
   const eteints = new Float32Array(pays.length), parRang = pays.flatMap((p, i) => (p.pastille ? [i] : []));
@@ -236,10 +244,10 @@ export async function creerGlobe(canvas, { monde, place, gene, souffler, calme =
   poser(THREE.Mesh, dessus, programme(U, HAUTEUR + `
     varying vec3 vP, vN, vVue; varying float vX;
     void main() { vec3 p = lieu(position); vP = p; vN = normalMatrix * p; vX = place; vec4 v = modelViewMatrix * vec4(p * (1. + uRelief * niveau(p)), 1.); vVue = v.xyz; gl_Position = projectionMatrix * v; }`, `
-    uniform vec3 uEncre; uniform float uBord; varying vec3 vP, vN, vVue; varying float vX;
+    uniform vec3 uEncre, uOmbre, uOmbre2; uniform float uBord; varying vec3 vP, vN, vVue; varying float vX;
     void main() {
-      float a = age(normalize(vP)), w = fwidth(a);
-      vec3 c = teinte(vX, a) * mix(${TONS[0]}, 1., jour(dot(normalize(vN), SOLEIL)));
+      float a = age(normalize(vP)), w = fwidth(a), eteint = fiche(vX, 2).z;      // un pays éteint n'a plus de couleur à lire : il prend l'ombre de la mer
+      vec3 c = teinte(vX, a) * ombrer(vN, vec3(1.), mix(vec3(${OMBRES[0][1]}), uOmbre / uMer, eteint), mix(vec3(${OMBRES[1][1]}), uOmbre2 / uMer, eteint));
       float front = 1. - smoothstep(.007, .007 + w, abs(a));
       float face = dot(normalize(vN), normalize(-vVue)), lisse = fwidth(face);      // proche de 0 : la surface se dérobe, c'est le bord du globe
       gl_FragColor = vec4(mix(c, uEncre, max(front, 1. - smoothstep(uBord - lisse, uBord, face))), 1.);
@@ -252,7 +260,7 @@ export async function creerGlobe(canvas, { monde, place, gene, souffler, calme =
     varying vec3 vP, vVue; varying float vX;
     void main() {
       float a = age(normalize(vP)), l = jour(dot(normalize(cross(dFdx(vVue), dFdy(vVue))), SOLEIL));
-      gl_FragColor = vec4(teinte(vX, a) * mix(${TONS[2]}, ${TONS[1]}, l), 1.);
+      gl_FragColor = vec4(teinte(vX, a) * mix(${TONS[1]}, ${TONS[0]}, l), 1.);
     }`, { side: THREE.DoubleSide }));
   const contour = (epais, haut) => poser(THREE.Mesh, traits, programme(U, HAUTEUR + `
     attribute vec3 boutA, boutB; attribute float voisin; uniform vec2 uEcran; uniform float uPixel; varying float vEteint, vSombre;
@@ -279,15 +287,14 @@ export async function creerGlobe(canvas, { monde, place, gene, souffler, calme =
   poser(THREE.Mesh, boule, programme(U, `
     varying vec3 vP, vN;
     void main() { vP = position; vN = normalize(normalMatrix * position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position * .9985, 1.); }`, `
-    uniform vec3 uMer, uOmbre, uLigne, uEncre; varying vec3 vP, vN;
+    uniform vec3 uMer, uOmbre, uOmbre2, uLigne, uEncre; varying vec3 vP, vN;
     float trait(float f) { float w = length(vec2(dFdx(f), dFdy(f))); return (1. - smoothstep(w * .45, w * 1.25, abs(fract(f) - .5))) * (1. - smoothstep(.22, .4, w)); }
     void main() {
       vec3 p = normalize(vP); float la = asin(p.y), lo = atan(p.x, p.z), t = age(p);
       float onde = t > 0. ? 1.3 * exp(-4.5 * t) * sin(9. * t) : 0.;
       float a = la * 27. + 1.15 * sin(lo * 9.) + .7 * sin(lo * 4. + la * 6.) + onde;
       float b = la * 27. - 1.15 * sin(lo * 9.) + .7 * sin(lo * 4. - la * 6. + 2.) + onde;
-      float l = jour(dot(normalize(vN), SOLEIL));
-      vec3 mer = mix(mix(uOmbre, uMer, l), uLigne * mix(.86, 1., l), max(trait(a), trait(b)) * (1. - smoothstep(1.2, 1.4, abs(la))));
+      vec3 mer = mix(ombrer(vN, uMer, uOmbre, uOmbre2), uLigne * ombrer(vN, vec3(1.), vec3(.84), vec3(.66)), max(trait(a), trait(b)) * (1. - smoothstep(1.2, 1.4, abs(la))));
       gl_FragColor = vec4(mix(mer, uEncre, trace()), 1.);
     }`));
   poser(THREE.Mesh, boule, programme(U, `void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position * 1.007, 1.); }`, aplat, { side: THREE.BackSide }));

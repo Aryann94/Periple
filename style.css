@@ -67,6 +67,7 @@ html.lenis-stopped { overflow: clip; }                  /* le défilement doux (
   .menu-forme { position: absolute; z-index: -1; left: 50%; top: 23px; width: 1px; height: 1px; overflow: visible; pointer-events: none; }   /* l'origine du dessin est au centre des gouttes */
   .menu-bord { fill: var(--key-edge); stroke: var(--key-edge); stroke-width: calc(4px - 2px * var(--m)); stroke-linejoin: round; }
   .menu-tranche { fill: var(--key-shade); }
+  .menu-tranche-1 { fill: var(--sand); }
   .menu-dessus { fill: var(--key); }
   .menu-actif { fill: var(--dawn); }
   .menu--liquide a { justify-content: center; overflow: clip; height: calc(10px + 26px * var(--m)); padding: 0 calc(12px * var(--m)); border-radius: calc(5px + 13px * (1 - var(--m))); }
@@ -170,9 +171,9 @@ html.lenis-stopped { overflow: clip; }                  /* le défilement doux (
 
 /* ===== Boutons ===== */
 .btn {
-  --shade: var(--key-shade);                       /* bande claire de l'ombre (8 px) */
+  --shade: var(--key-shade); --shade-1: var(--sand);      /* les deux ombres : la foncée (6 px), la claire (8 px) */
   --edge:  var(--key-edge);                       /* liseré foncé (4 px), contour et texte */
-  --inner: inset 0 -4px 0 var(--edge), inset 0 -8px 0 var(--shade);   /* le relief intérieur */
+  --inner: inset 0 -4px 0 var(--edge), inset 0 -6px 0 var(--shade), inset 0 -8px 0 var(--shade-1);   /* le relief intérieur */
   --outer: 0 0 0 0 transparent;           /* halo et anneau clavier (vides par défaut) */
   display: inline-flex; align-items: center; justify-content: center; gap: var(--s-8);
   padding: 12px 18px 18px;                /* plus de place en bas : les ombres y prennent 8 px */
@@ -184,10 +185,10 @@ html.lenis-stopped { overflow: clip; }                  /* le défilement doux (
   transition: box-shadow 0.12s ease, padding 0.12s ease;
 }
 .btn:active {                             /* il s'enfonce : ombres réduites, texte 2 px plus bas */
-  --inner: inset 0 -2px 0 var(--edge), inset 0 -4px 0 var(--shade);
+  --inner: inset 0 -2px 0 var(--edge), inset 0 -3px 0 var(--shade), inset 0 -4px 0 var(--shade-1);
   padding: 14px 18px 16px;
 }
-.btn--secondary { --shade: #808080; --edge: #202020; background: var(--key-white); }
+.btn--secondary { --shade: #808080; --shade-1: #CCCCCC; --edge: #202020; background: var(--key-white); }
 
 /* Contour clavier : anneau crème puis anneau encre, lisible sur fond clair comme foncé */
 .btn:focus-visible { outline: 2px solid var(--cream); outline-offset: 2px; --outer: 0 0 0 6px var(--ink); }
@@ -226,9 +227,9 @@ html.lenis-stopped { overflow: clip; }                  /* le défilement doux (
 .is-loading .sound-volume { display: none; }
 .sound-volume input { appearance: none; position: absolute; left: 50%; top: calc(50% - 5px); width: 132px; height: 44px; margin: -22px 0 0 -66px; rotate: -90deg; background: none; cursor: pointer; }
 .sound-volume input::-webkit-slider-runnable-track { height: 12px; box-sizing: border-box; background: var(--key-white); border: var(--stroke) solid var(--ink); border-radius: 8px; }
-.sound-volume input::-webkit-slider-thumb { appearance: none; width: 26px; height: 28px; margin-top: -10px; background: var(--key); border: 1px solid var(--key-edge); border-radius: 7px; box-shadow: inset 3px 0 0 var(--key-edge), inset 6px 0 0 var(--key-shade); cursor: grab; }      /* couché de 90 degrés : son relief est à gauche pour se voir en bas */
+.sound-volume input::-webkit-slider-thumb { appearance: none; width: 26px; height: 28px; margin-top: -10px; background: var(--key); border: 1px solid var(--key-edge); border-radius: 7px; box-shadow: inset 3px 0 0 var(--key-edge), inset 5px 0 0 var(--key-shade), inset 7px 0 0 var(--sand); cursor: grab; }      /* couché de 90 degrés : son relief est à gauche pour se voir en bas */
 .sound-volume input::-moz-range-track { height: 8px; background: var(--key-white); border: var(--stroke) solid var(--ink); border-radius: 8px; }
-.sound-volume input::-moz-range-thumb { box-sizing: border-box; width: 26px; height: 28px; background: var(--key); border: 1px solid var(--key-edge); border-radius: 7px; box-shadow: inset 3px 0 0 var(--key-edge), inset 6px 0 0 var(--key-shade); cursor: grab; }
+.sound-volume input::-moz-range-thumb { box-sizing: border-box; width: 26px; height: 28px; background: var(--key); border: 1px solid var(--key-edge); border-radius: 7px; box-shadow: inset 3px 0 0 var(--key-edge), inset 5px 0 0 var(--key-shade), inset 7px 0 0 var(--sand); cursor: grab; }
 .sound-volume input:focus-visible { outline: var(--stroke) solid var(--ink); outline-offset: -4px; border-radius: var(--r-s); }
 @keyframes sound-bar { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
 @keyframes sound-attend { from { transform: scaleY(0.25); } to { transform: scaleY(0.6); } }
