@@ -129,7 +129,8 @@ const REVEAL = {
 
 // ===== Réglages : la plongée au défilement (fractions de la course, de 0 à 1) =====
 const ZOOM = {
-  ease:  matchMedia('(pointer: coarse)').matches ? 14 : 8,   // réactivité : plus grand sur téléphone (le doigt pilote directement)
+  ease:  matchMedia('(pointer: coarse)').matches ? 7 : 8,   // réactivité : plus petit = plus doux
+  court: 0.9,            // secondes : la plongée entière ne va jamais plus vite, même d'un grand coup de pouce
   calm:  [0.00, 0.40],   // ses gestes et son balancement s'éteignent
   face:  [0.00, 0.55],   // il se redresse et nous regarde
   dolly: [0.10, 0.90],   // la caméra plonge vers le casque
@@ -798,7 +799,7 @@ export async function init({ onProgress = () => {} } = {}) {
     if (a > 0 && onArrive) { const signal = onArrive; onArrive = null; signal(); }
 
     // Défilement : avance lissée, partagée avec hero.js (0 = hero, 1 = casque plein écran)
-    if (dt > 0) zs += (SC.zoom - zs) * (1 - Math.exp(-dt * ZOOM.ease));
+    if (dt > 0) { const pas = (SC.zoom - zs) * (1 - Math.exp(-dt * ZOOM.ease)), max = dt / ZOOM.court; zs += Math.min(max, Math.max(-max, pas)); }
     SC.smooth = zs;
     const z  = still ? 0 : zs;
     const ck = span(ZOOM.calm, z);                                     // calme

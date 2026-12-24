@@ -99,7 +99,10 @@ html.lenis-stopped { overflow: clip; }                  /* le défilement doux (
   position: relative;
   height: calc(var(--ecran) + var(--zoom-scroll));
 }
-@media (pointer: coarse) { .hero-track { --zoom-scroll: 80lvh; } }   /* téléphone : plongée plus courte (120lvh sur ordinateur) */
+@media (pointer: coarse) {                              /* téléphone : un coup de pouce envoie la page bien plus loin qu'une molette */
+  .hero-track { --zoom-scroll: 200lvh; }
+  html:has(.page-accueil:not([hidden], [inert])) { overscroll-behavior-y: none; }      /* pas de rebond tout en bas : il montrait un vide sous la scène */
+}
 
 .hero { position: sticky; top: 0; height: var(--ecran); overflow: hidden; }
 #scene {
