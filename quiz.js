@@ -542,10 +542,10 @@ function resultat(reponses, enchaine = false) {
   }
   function ouvrir(a) { e.axe = a; majFace(); }
 
-  // 3) Le saviez-vous : une phrase en grand
+  // 3) Le savais-tu : une phrase en grand
   const phrase = h('p', { class: 'fait', 'aria-live': 'polite' });
   const autre = h('button', { class: 'btn btn--primary', type: 'button', onclick: () => montrerFait(rangFait + 1) }, 'Un autre fait', fleche());
-  const titreSaviez = h('h2', { text: 'Le saviez-vous ?' }), visiere = h('div', { class: 'visiere' }, titreSaviez, phrase, autre);
+  const titreSaviez = h('h2', { text: 'Le savais-tu ?' }), visiere = h('div', { class: 'visiere' }, titreSaviez, phrase, autre);
   const saviez = h('section', { class: 'saviez' }, visiere);
   let rangFait = 0, faits = [];
   function montrerFait(i) {

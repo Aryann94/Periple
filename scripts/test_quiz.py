@@ -16,7 +16,7 @@ Contrôles bloquants :
     questions de suite n'ont jamais le même critère principal ;
   - le moteur JavaScript du site (quiz-moteur.js, lancé avec Node) donne exactement les mêmes
     résultats que ce calcul Python, sur tous les parcours ;
-  - les phrases « Le saviez-vous ? » annoncent le bon rang et les bonnes égalités.
+  - les phrases « Le savais-tu ? » annoncent le bon rang et les bonnes égalités.
 
 Lancement depuis la racine :
     py scripts/test_quiz.py
