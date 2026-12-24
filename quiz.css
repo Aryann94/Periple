@@ -45,10 +45,11 @@
 .btn:hover .fleche--bas { translate: 0 4px; }
 
 /* ----- Titres en relief : relief.js peint chaque lettre dans son dessin, le texte transparent garde la place ----- */
-.relief { display: flex; flex-wrap: wrap; column-gap: .26em; font: 400 var(--t-3xl)/.92 var(--font-title); text-transform: uppercase; outline: none; isolation: isolate; user-select: none; }
-.mot { display: inline-flex; white-space: nowrap; }
+.relief { font: 400 var(--t-3xl)/.92 var(--font-title); word-spacing: .11em; text-transform: uppercase; outline: none; isolation: isolate; cursor: text; }      /* .11em en plus de l'espace de la police : .26em entre deux mots */
+.mot { display: inline-block; white-space: nowrap; word-spacing: 0; }
 .lettre { position: relative; display: inline-block; color: transparent; }
-.lettre canvas { position: absolute; max-width: none; pointer-events: none; }
+.lettre canvas { position: absolute; max-width: none; pointer-events: none; user-select: none; }
+.page-quiz .relief ::selection, .page-quiz .relief::selection { color: transparent; background: transparent; }      /* relief.js colore les lettres prises */
 
 /* ----- Mouvement : tout arrive derrière un cache (quiz-mouvement.js) ----- */
 .ligne-mask { padding-block: .16em; margin-block: -.16em; }                /* de la place pour les jambages et les accents */
@@ -76,13 +77,14 @@
 .page-quiz:is([data-ecran="depart"], [data-ecran="question"], [data-ecran="arrivee"]) { overflow: clip; touch-action: pan-y; }
 
 /* ===== 1. Le départ ===== */
-/* Le titre sur une ligne, puis la roue des 41 cartes, coupée par le bas de l'écran */
-.depart { --carte: clamp(168px, 38svh, 460px); position: relative; display: grid; grid-template-rows: auto auto 1fr; justify-items: center; row-gap: var(--s-24); height: 100vh; height: 100svh; min-height: 540px; padding: calc(var(--menu-h) - 16px) var(--gutter) 0; box-sizing: border-box; overflow: clip; text-align: center; }
-.depart-titre { display: grid; justify-items: center; }
-.depart-titre .relief { justify-content: center; font-size: min(10.6vw, 23svh); }
-.depart-titre p { margin-top: var(--s-8); font-size: var(--t-l); }   /* les lettres en relief laissent déjà un vide sous elles */
-.depart-bas { position: relative; z-index: 2; }
-.roue { position: relative; justify-self: stretch; margin-inline: calc(-1 * var(--gutter)); touch-action: pan-y; user-select: none; }
+/* La roue des 41 cartes est posée en bas de l'écran, et ses cartes grandissent avec lui. Le titre, la phrase et le bouton se centrent dans ce qui reste sous le menu */
+.depart { --carte: clamp(168px, 56svh - 120px, 60vw); --sol: 3.5svh; position: relative; display: grid; grid-template-rows: 4fr auto auto 3fr auto; justify-items: center; height: 100vh; height: 100svh; min-height: 540px; padding: calc(3vh + 56px) var(--gutter) 0; box-sizing: border-box; overflow: clip; text-align: center; }      /* 3vh + 56px : le bas du menu ouvert */
+.depart-titre { grid-row: 2; display: grid; justify-items: center; }
+.depart-titre .relief { font-size: min(10.6vw, 23svh); }
+.depart-titre p { margin-top: var(--s-8); font-size: clamp(1.125rem, .4rem + 1.1 * var(--u), 2.25rem); }   /* les lettres en relief laissent déjà un vide sous elles */
+.depart-bas { grid-row: 3; position: relative; z-index: 2; margin-top: clamp(16px, 2.8svh, 40px); }
+.depart-bas .btn { font-size: clamp(1.125rem, .5rem + .9 * var(--u), 2rem); }
+.roue { grid-row: 5; position: relative; justify-self: stretch; height: calc(1.05 * var(--carte) + var(--sol)); margin-inline: calc(-1 * var(--gutter)); touch-action: pan-y; user-select: none; }
 /* Une affiche dans son cadre : la même touche crème à tranche que les boutons, avec une fenêtre sur le dessin et le nom dessous */
 .carte { position: absolute; left: 50%; top: calc(var(--carte) * .05); display: grid; grid-template-rows: minmax(0, 1fr) auto; width: calc(var(--carte) * .75); height: var(--carte); padding: calc(var(--carte) * .032) calc(var(--carte) * .032) 8px; transform-origin: 50% var(--rayon-roue, 1200px); box-sizing: border-box; background: var(--key); border: var(--trait-carte) solid var(--ink); border-radius: calc(var(--carte) * .09); box-shadow: var(--relief); cursor: grab; will-change: transform; }
 .roue.tenue .carte { cursor: grabbing; }
@@ -168,7 +170,7 @@
 .pays-scene { position: relative; display: grid; justify-items: center; }
 .pays-photo { grid-area: 1 / 1; width: 100%; height: clamp(320px, 54vh, 860px); overflow: hidden; border: var(--stroke) solid var(--ink); border-radius: var(--r-l); box-sizing: border-box; background: var(--sand); }
 .pays-photo img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(var(--zoom, 1)); will-change: transform; }   /* sur sa couche : sinon elle est redessinée à chaque image de l'ouverture */
-.pays-titre { grid-area: 1 / 1; align-self: end; justify-content: center; margin-bottom: -.36em !important; z-index: 1; }
+.pays-titre { grid-area: 1 / 1; align-self: end; text-align: center; margin-bottom: -.36em !important; z-index: 1; }
 .tampon { position: absolute; z-index: 1; right: var(--s-32); top: var(--s-32); display: grid; justify-items: center; padding: var(--s-16) var(--s-24); font-size: var(--t-s); font-weight: 700; line-height: 1.2; rotate: 7deg; color: var(--ink); background: var(--cream); border: var(--stroke) solid var(--ink); border-radius: var(--r-m); outline: var(--stroke) solid var(--ink); outline-offset: -8px; }
 .tampon b { font: 800 var(--t-2xl)/1 var(--font-text); letter-spacing: var(--ls-titre); }
 .pays-bas { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-32) var(--s-96); align-items: start; margin-top: calc(var(--s-96) + 2vw); }
@@ -328,18 +330,19 @@
 /* La fin : la page crème se lève sur l'espace */
 .fin { position: relative; display: grid; align-content: start; justify-items: center; gap: var(--s-16); min-height: calc(100lvh + var(--panneau)); margin-top: calc(-1 * var(--panneau)); padding: calc(var(--panneau) + clamp(96px, 13vh, 176px)) var(--gutter) 0; box-sizing: border-box; overflow: hidden; color: var(--cream); --fg: var(--cream); background: var(--alt-0); }
 .fin > :not(.decor, .eau) { position: relative; z-index: 1; }
-.fin .relief { justify-content: center; font-size: clamp(3.25rem, min(12vw, 22vh), 15rem); }
+.fin .relief { text-align: center; font-size: clamp(3.25rem, min(12vw, 22vh), 15rem); }
 .fin-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-16); }
 
 /* ===== Téléphone et petites largeurs ===== */
+@media (max-aspect-ratio: 1) { .depart-titre .relief { font-size: 17vw; } }      /* tablette debout : le titre sur deux lignes */
 @media (max-width: 1100px) {
   .face, .etsi { grid-template-columns: minmax(0, 1fr); }
   .face-radar, .console { position: static; }
   .photo-choix .choix-texte { min-height: 3.6em; font-size: var(--t-l); }
 }
 @media (max-width: 760px) {
-  .depart { --carte: clamp(168px, 34svh, 300px); min-height: 480px; padding-top: var(--s-48); }
-  .depart-titre .relief { font-size: clamp(3.25rem, 19vw, 6rem); }
+  .depart { --carte: clamp(168px, 62svh - 185px, 86vw); --sol: var(--dock-h); min-height: 480px; padding-top: var(--s-24); }
+  .depart-titre .relief { font-size: clamp(3.25rem, 21.5vw, 6rem); }
 
   .question { gap: var(--s-24); min-height: 480px; padding: 84px var(--gutter) calc(var(--dock-h) + var(--s-8)); }
   .question h1 { font-size: clamp(1.5rem, 7.2vw, 2.5rem); }

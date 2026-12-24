@@ -115,13 +115,15 @@ async function demarrer() {
     detail: iso3 => Object.assign(document.createElement('span'), { textContent: euros(total(tickets.find(t => t.iso3 === iso3))) }),
   });
   $('.machine-pays').append(champ.element);
-  function choix(parent, nom, options, choisir) {
-    parent.innerHTML = options.map((o, i) => `<label class="pastille"><input type="radio" name="${nom}" value="${i}"><span>${o}</span></label>`).join('');
-    parent.addEventListener('change', ev => choisir(+ev.target.value));
-    return [...parent.querySelectorAll('input')];
+  // De vraies touches, pas des boutons radio : Tab ne s'arrête que sur le radio choisi, et les autres avaient l'air sautées
+  function choix(parent, options, choisir) {
+    parent.innerHTML = options.map(o => `<button class="pastille" type="button"><span>${o}</span></button>`).join('');
+    [...parent.children].forEach((b, i) => b.addEventListener('click', () => choisir(i)));
+    return [...parent.children];
   }
-  const niveaux = choix($('.machine-niveaux'), 'niveau', NIVEAUX.map(([, nom], i) => `<strong>${'€'.repeat(i + 1)} ${nom}</strong><small></small>`), i => { etat.niveaux.fill(i); changer({ ordre: true }); });
-  const postes = choix($('.comparer-postes'), 'poste', ['Total', ...POSTES.map(p => `<i style="--c: var(${p.couleur})"></i>${p.nom}`)], i => { etat.poste = i ? i - 1 : null; changer({ ordre: true }); });
+  const enfoncer = (b, oui) => b.setAttribute('aria-pressed', String(oui));
+  const niveaux = choix($('.machine-niveaux'), NIVEAUX.map(([, nom], i) => `<strong>${'€'.repeat(i + 1)} ${nom}</strong><small></small>`), i => { etat.niveaux.fill(i); changer({ ordre: true }); });
+  const postes = choix($('.comparer-postes'), ['Total', ...POSTES.map(p => `<i style="--c: var(${p.couleur})"></i>${p.nom}`)], i => { etat.poste = i ? i - 1 : null; changer({ ordre: true }); });
   const rail = $('.machine-jours input'), nbJours = $('.machine-jours output'), [nbGens, motGens] = $('.machine-gens output').children, [moins, plus] = racine.querySelectorAll('.machine-gens button');
   rail.addEventListener('input', () => { etat.jours = +rail.value; changer(); });
   [moins, plus].forEach((b, i) => b.addEventListener('click', () => { etat.gens = borner(1, GENS, etat.gens + (i ? 1 : -1)); changer(); }));
@@ -182,8 +184,8 @@ async function demarrer() {
     ecrire(nbGens, String(etat.gens)); ecrire(motGens, etat.gens > 1 ? 'personnes' : 'personne');
     moins.disabled = etat.gens === 1; plus.disabled = etat.gens === GENS;
     rail.value = etat.jours; rail.setAttribute('aria-valuetext', jours(etat.jours));
-    niveaux.forEach((x, i) => { x.checked = etat.niveaux.every(v => v === i); ecrire(x.nextSibling.lastChild, `${euros(auNiveau(t, i))} par jour`); });      // ce que chaque style coûte dans le pays choisi
-    postes.forEach((x, i) => { x.checked = i === (k ?? -1) + 1; });
+    niveaux.forEach((b, i) => { enfoncer(b, etat.niveaux.every(v => v === i)); ecrire(b.firstChild.lastChild, `${euros(auNiveau(t, i))} par jour`); });      // ce que chaque style coûte dans le pays choisi
+    postes.forEach((b, i) => enfoncer(b, i === (k ?? -1) + 1));
 
     const file = [...tickets].sort((a, b) => exact(a) - exact(b)), prixDe = x => `${x.nom}, ${euros(compare(x))}`;
     ecrire($('.comparer h2'), k !== null ? `${voyage(` ${POSTES[k].de}`)} dans 40\u00A0pays` : B === null ? 'Le même voyage dans 40\u00A0pays, sans le billet d’avion'
@@ -255,7 +257,10 @@ async function demarrer() {
     ecrire(nbJours, jours(Math.round(debut === null || chauffe ? etat.jours : vus.jours.v)));
     if (vif || coule) requestAnimationFrame(dessiner); else eveille = false;
   }
-  const demander = () => { const iso3 = paysDemande(); if (tickets.some(t => t.iso3 === iso3)) imprimer(iso3); };      // le pays choisi sur une autre page
+  function demander() {                                                                       // le pays choisi sur une autre page. Sans prix (l'Argentine), le ticket en place reste et l'adresse le dit
+    const iso3 = paysDemande();
+    if (tickets.some(t => t.iso3 === iso3)) imprimer(iso3); else if (iso3) noterPays(page, etat.pays);
+  }
   function lancer() { if (!eveille && !page.hidden) { eveille = true; avant = performance.now(); requestAnimationFrame(dessiner); } }
   function reveiller() { aDessiner = true; lancer(); }
 
@@ -333,7 +338,7 @@ async function demarrer() {
   mural.addEventListener('change', tailler);
   window.visualViewport?.addEventListener('resize', () => { clearTimeout(attente); attente = setTimeout(agrandir, 120); });
   page.addEventListener('page:entree', () => { if (!prete) demander(); tailler(); if (window.visualViewport) agrandir(); reveiller(); });
-  page.addEventListener('page:prete', () => { if (prete) demander(); else ouvrir(); });
+  page.addEventListener('page:prete', () => { demander(); ouvrir(); });
   if (!page.hidden) demander();
   tailler();
   if (!page.hidden && !page.inert) setTimeout(ouvrir, calme ? 0 : 300);

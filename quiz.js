@@ -82,7 +82,6 @@ function ajuster(titre) {
   if (!boite?.clientWidth) return;
   const place = boite.clientWidth - 2 * parseFloat(getComputedStyle(boite).paddingLeft);
   titre.style.fontSize = '100px';
-  titre.style.flexWrap = 'nowrap';
   const mots = [...titre.children].map(m => m.getBoundingClientRect().width), espace = 26;
   const ligne = mots.reduce((s, m) => s + m + espace, -espace);
   let large = ligne, lignes = 1;
@@ -93,7 +92,6 @@ function ajuster(titre) {
   }
   const taille = Math.min(100 * place * 0.94 / large, innerHeight * (lignes === 1 ? 0.3 : 0.18), 300);
   titre.style.fontSize = `${taille}px`;
-  titre.style.flexWrap = 'wrap';
   titre.style.maxWidth = `${(large + espace) * taille / 100}px`;
 }
 // La photo prend la place laissée par le texte. Sur un écran trop bas, la page reste simple : pas de scène collée.
@@ -483,6 +481,7 @@ function resultat(reponses, enchaine = false) {
   adresse(`#r=${coderParcours(reponses)}`);
   occupe = false;
   const gagnant = initial[0], dernier = initial[initial.length - 1];
+  window.Pages?.designer(gagnant.pays.iso3, coderParcours(reponses));      // Passeports et Budget s'ouvriront dessus
   const importances = prof.map(p => p.importance);
   const e = { actif: gagnant.pays.iso3, axe: importances.indexOf(Math.max(...importances)), tri: null, facteurs: CRITERES.map(() => 1), courant: initial, tout: false };
   const nomDe = iso3 => D.brut.get(iso3).nom_fr;

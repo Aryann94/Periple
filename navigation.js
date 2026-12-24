@@ -15,6 +15,7 @@ const Pages = (() => {
   const ELAN   = 0.12;                  // la nouvelle page arrive 12 % trop grande, puis se pose
   const SOUFFLE = 0.15;                 // le fichier whoosh commence par un blanc : on le saute pour que son pic tombe sur le geste
   const ATTENTE_MAX = 4000;             // ms : au-delà, on ouvre même si la page n'a pas fini de se préparer
+  const AVEC_PAYS = ['passeports.html', 'budget.html'];      // les pages qui savent s'ouvrir sur un pays (?pays=JPN)
 
   const racine = document.documentElement;
   const calme = !window.gsap || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -31,6 +32,31 @@ const Pages = (() => {
   actuelle.dataset.vue = '1';
   pages.set(cle(location.href), actuelle);
   history.scrollRestoration = 'manual';
+
+  // ----- Le pays du quiz : Passeports et Budget s'ouvrent dessus. Ensuite, la page garde ce qu'on y a choisi, jusqu'au prochain résultat -----
+  // Gardé le temps de la visite : un F5 ne l'oublie pas, un nouvel onglet repart de zéro.
+  let designe = null;                   // { iso3, reponses, reste : les pages qui ne l'ont pas encore reçu }
+  try { designe = JSON.parse(sessionStorage.getItem('pays-du-quiz')); } catch (e) {}
+  const retenir = () => { try { sessionStorage.setItem('pays-du-quiz', JSON.stringify(designe)); } catch (e) {} };      // navigation privée : rien n'est retenu
+  // Appelé par quiz.js à chaque résultat. Revoir le même ne défait pas ce qu'on a choisi depuis
+  function designer(iso3, reponses) {
+    if (designe?.reponses === reponses) return;
+    designe = { iso3, reponses, reste: AVEC_PAYS };
+    retenir();
+  }
+  // L'adresse demandée, avec le pays du quiz si la page s'ouvre pour la première fois ou ne l'a pas encore reçu. Un lien qui demande déjà un pays l'emporte
+  function avecPays(url, clic) {
+    const u = new URL(url, location.href), nom = cle(u.href), demande = u.searchParams.has('pays');
+    if (!designe || !AVEC_PAYS.includes(nom) || (demande && !clic)) return url;
+    const attend = !pages.get(nom)?.dataset.y || designe.reste.includes(nom);      // dataset.y : noté quand on quitte une page
+    designe.reste = designe.reste.filter(n => n !== nom);
+    retenir();
+    if (demande || !attend) return url;
+    u.searchParams.set('pays', designe.iso3);
+    return u.href;
+  }
+  const ici = avecPays(location.href, false);
+  if (ici !== location.href) history.replaceState(null, '', ici);
 
   // ----- Décor de la transition : voile et traits de vitesse sur la page quittée, relief du hublot -----
   const calque = c => {
@@ -156,12 +182,13 @@ const Pages = (() => {
     avant.inert = true;                                // la page quittée ne répond plus (et ne touche plus à l'adresse)
     marquer(nom);                                      // réponse immédiate au clic
     window.Menu?.plier(1600);
-    const demande = new URL(url, location.href).search;                    // ?pays=JPN
+    url = avecPays(url, historique);
+    const demande = new URL(url, location.href).search;                    // ?pays=JPN, du lien ou du quiz
     if (historique) {
       avant.dataset.adresse = location.href;
-      if (!demande) url = pages.get(nom)?.dataset.adresse || url;    // une page déjà vue retrouve son adresse (le résultat du quiz, par exemple), sauf si le lien demande un pays
+      if (!demande) url = pages.get(nom)?.dataset.adresse || url;    // une page déjà vue retrouve son adresse (le résultat du quiz, par exemple), sauf si on lui demande un pays
       history.pushState(null, '', url);
-    }
+    } else if (url !== location.href) history.replaceState(null, '', url);
     try {
       const page = await monter(nom);
       // Une page déjà vue se retrouve là où on l'a laissée, comme un onglet. L'accueil repart du haut, et aussi une page à qui le lien demande un pays.
@@ -268,6 +295,6 @@ const Pages = (() => {
   if (cle(location.href) !== 'index.html') window.Menu?.plier(1800);
   if (cle(location.href) !== 'index.html') window.Sound?.set(0, 0, 1);
   if (new URLSearchParams(location.search).has('fps')) import('./fps.js');      // le compteur d'images, pour vérifier qu'une page ne bloque pas
-  return { aller, auDebut, get occupe() { return occupe; } };
+  return { aller, auDebut, designer, get occupe() { return occupe; } };
 })();
 window.Pages = Pages;
