@@ -1,6 +1,7 @@
 /* ===== Page passeports.html : le globe et ses deux colonnes. Valeurs communes dans variables.css, base dans quiz.css ===== */
 .passeports { position: relative; height: 100vh; height: 100svh; min-height: 520px; overflow: clip; --colonne: min(21vw, 24rem); --pied: calc(var(--dock-h) + var(--s-8)); }
 .globe { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; user-select: none; outline: none !important; }
+.page-passeports[data-attendre] :is(.passeports > :not(.pass-choix, noscript), .pass-choix > :not(h1)) { visibility: hidden; }      /* la page se prépare : seul son titre se voit, le reste arrive d'un coup, à sa place */
 .globe.sur { cursor: grab; }
 .globe.vise { cursor: pointer; }
 .globe.tient { cursor: grabbing; }
@@ -133,6 +134,7 @@
   .passeports { min-height: 460px; --vu: 94px; --pied: 84px; --champs: calc(12px + 9.2vw + var(--s-8)); }      /* --vu : ce qu'on voit du tiroir fermé. --pied : le menu. --champs : le haut des deux champs, sous le titre */
   .pass-choix { top: 0; left: 0; right: 0; width: auto; }
   .pass-choix h1.relief { left: var(--gutter); top: 12px; bottom: auto; font-size: 10vw; white-space: nowrap; }
+  .pass-choix h1:not(.relief) { margin: 12px var(--gutter); }      /* le titre provisoire, avant que le script le dessine */
   .pass-infos { display: contents; }
   .passeports .cherche { position: absolute; top: var(--champs); width: calc(50vw - var(--gutter) - 4px); --rangs: 5; }      /* cinq lignes : le clavier couvre le bas de l'écran */
   .pass-choix .cherche { left: var(--gutter); }
