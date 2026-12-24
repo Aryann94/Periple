@@ -7,6 +7,7 @@
 .budget-panne { padding: var(--s-32) 0; }
 .en-panne-budget :is(.machine, .ticket-zone, .comparer) { display: none; }
 .budget-source { font-size: var(--t-xs); line-height: 1.4; color: var(--soft); text-wrap: pretty; }
+.trace { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }      /* la trace de la souris dans l'eau, derrière la page (courant.js) */
 
 /* ----- La machine : une grande touche. Sa tranche encre est la fente d'où sort le papier ----- */
 .machine-pays, .machine-niveaux { min-height: 42px; }                   /* leur place est déjà là avant que le script les remplisse */

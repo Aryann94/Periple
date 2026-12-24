@@ -9,6 +9,7 @@ import { creerImprimante } from './ticket.js';
 import { creerMur } from './mur.js';
 import { creerListe } from './liste.js';
 import { creerEchelle } from './echelle.js';
+import { creerTrace, couleur } from './courant.js';
 
 // ----- Réglages -----
 // L'ordre est celui des couleurs sur chaque ticket. de : pour écrire « 14 jours de repas ». par : ce que paie un prix.
@@ -105,6 +106,8 @@ async function demarrer() {
   });
   const echelle = creerEchelle({ element: $('.echelle'), euros, lire: () => etat.budget, changer: budgeter });
   let vue = mur;
+  const trace = creerTrace({ teinte: couleur('--ink') });                                    // la trace de la souris dans l'eau, derrière tout le reste. null en mouvement réduit
+  if (trace) { racine.before(trace.canvas); for (const e of ['pointermove', 'touchmove']) addEventListener(e, () => lancer(), { passive: true }); }
 
   // ----- La machine -----
   const champ = creerRecherche({
@@ -222,16 +225,25 @@ async function demarrer() {
     vif = vue.avancer(dt, image) || vif;
     return (prete && imprimante.avancer(dt)) || vif;                                          // avant l'arrivée, le papier attend dans la machine
   }
-  const image = { echelle: 0, facteur: 0, parts: [1, 1, 1, 1], limite: Infinity, ecrit: false, filets: [] };
+  const image = { echelle: 0, facteur: 0, parts: [1, 1, 1, 1], limite: Infinity, ecrit: false, filets: [], trace: null };
   let eveille = false, avant = 0, imprimes = 0;                                              // imprimes : les jours déjà sur le papier, à l'image d'avant
+  let aDessiner = false, remue = false;                                                      // remue : les papiers bougent. L'eau peut couler toute seule, on ne redessine alors que le mur, qui la montre entre ses tickets
   const cadence = [];
   function dessiner(temps) {
     if (page.hidden) { eveille = false; window.Sound?.papier?.(0); return; }
     const dt = chauffe ? 0.15 : borner(0.001, 0.05, (temps - avant) / 1000), n = Math.max(1, Math.ceil(dt * 120));
+    const coulait = !!image.trace, coule = trace?.avancer((temps - avant) / 1000) ?? false;
+    image.trace = coule ? trace.canvas : null;
     cadence.push(temps - avant); if (cadence.length > 240) cadence.shift();
     avant = temps;
     let vif = false;
     for (let i = 0; i < n; i++) vif = avancerTout(dt / n) || vif;                              // des pas courts : les papiers restent stables même si l'écran saute une image
+    remue = vif || aDessiner; aDessiner = vif;                                                 // une image de plus après l'arrêt : les textes s'y posent bien droits
+    if (!remue) {
+      if (vue === mur && (coule || coulait)) mur.dessiner();
+      if (coule) requestAnimationFrame(dessiner); else eveille = false;
+      return;
+    }
     image.filets = echelle.dessiner(vus.echelle.v, vus.ciseaux.v, vus.retrait.v);
     vue.dessiner(vif);
     const bout = imprimante.bout, parts = vus.jours.v * vus.gens.v;
@@ -241,10 +253,11 @@ async function demarrer() {
       imprimes = parts;
     }
     ecrire(nbJours, jours(Math.round(debut === null || chauffe ? etat.jours : vus.jours.v)));
-    if (vif) requestAnimationFrame(dessiner); else eveille = false;
+    if (vif || coule) requestAnimationFrame(dessiner); else eveille = false;
   }
   const demander = () => { const iso3 = paysDemande(); if (tickets.some(t => t.iso3 === iso3)) imprimer(iso3); };      // le pays choisi sur une autre page
-  function reveiller() { if (!eveille && !page.hidden) { eveille = true; avant = performance.now(); requestAnimationFrame(dessiner); } }
+  function lancer() { if (!eveille && !page.hidden) { eveille = true; avant = performance.now(); requestAnimationFrame(dessiner); } }
+  function reveiller() { aDessiner = true; lancer(); }
 
   // ----- La taille : le mur sur grand écran, la liste ailleurs -----
   let taille = '', loupe = 1, attente;
@@ -324,7 +337,7 @@ async function demarrer() {
   if (!page.hidden) demander();
   tailler();
   if (!page.hidden && !page.inert) setTimeout(ouvrir, calme ? 0 : 300);
-  window.Budget = { etat, vus, changer, imprimer, budgeter, total, tickets, mur, pile, cadence, viser: iso3 => mur.viser(tickets.find(t => t.iso3 === iso3) ?? null), repos: () => prete && debut === null && !eveille, get debut() { return debut; } };
+  window.Budget = { etat, vus, changer, imprimer, budgeter, total, tickets, mur, pile, cadence, viser: iso3 => mur.viser(tickets.find(t => t.iso3 === iso3) ?? null), repos: () => prete && debut === null && !(eveille && (remue || aDessiner)), get debut() { return debut; } };
 }
 
 demarrer().catch(e => {

@@ -7,6 +7,7 @@ import { creerDecor } from './quiz-decor.js';
 import {
   defilement, fermerBloc, fermerRelief, fermerTexte, insecable, ouvrirBloc, ouvrirRelief, ouvrirTexte, rendre, scenesResultat, vivant,
 } from './quiz-mouvement.js';
+import { creerCourant } from './quiz-courant.js';
 import { creerRoue } from './quiz-roue.js';
 import { creerRelief } from './relief.js';
 import { creerLien, proposer, versPasseports } from './suite.js';
@@ -26,7 +27,7 @@ const SITES_VUS = 6;              // sites affichés avant « Voir les autres »
 const ROULEAU = 3.6;              // secondes : le classement défile jusqu'au premier
 
 const D = {};                     // données chargées
-let decor = null;
+let decor = null, courant = null;  // courant : null sans WebGL 2 ou en mouvement réduit
 let ancre = '';                   // partie « #r=… » de l'écran affiché
 let occupe = false;               // une question à la fois
 let animations = [];
@@ -166,7 +167,7 @@ function accueil(duree = 0) {
   const titre = relief('h1', 'Quel pays pour toi ?', { tabindex: '-1' });
   const phrase = h('p', { text: 'Douze questions, un pays parmi 41.' }), bas = h('div', { class: 'depart-bas' },
     h('button', { class: 'btn btn--primary btn--grand', type: 'button', onclick: () => partir() }, 'Commencer', fleche('bas')));
-  roue = creerRoue(D.pays);
+  roue = creerRoue(D.pays, courant?.preparer);
   ecran('depart', h('section', { class: 'depart' }, h('div', { class: 'depart-titre' }, titre, phrase), bas, roue.element));
   if (page.hidden) return;
   arriver();
@@ -176,7 +177,7 @@ function arriver() {
   const q1 = D.questions[etat(D.questions, D.pays, [], D.nombre).suivante];
   preparerQuestion(q1);
   animations.push(gsap.delayedCall(1.6, () => {                      // une fois l'arrivée jouée
-    if (q1.type === 'duel') racine.append(chauffer('choix', q1.options.map((_, i) => preparerPhoto(D.photos.get(`${q1.id}:${i}`)))));
+    if (q1.type === 'duel' && !courant) racine.append(chauffer('choix', q1.options.map((_, i) => preparerAffiche(D.photos.get(`${q1.id}:${i}`)))));
   }));
   ouvrirRelief(racine.querySelector('.relief'), { delai: 0.1 });
   ouvrirTexte(racine.querySelector('.depart-titre p'), { delai: 0.55 });
@@ -201,11 +202,10 @@ async function partir() {
 // ----- Les questions -----
 // Une photo est téléchargée et décodée avant d'être montrée, sinon la chute s'arrête 0,15 s le temps de la lire
 // Chaque photo existe en deux largeurs ; le navigateur prend celle qui convient à l'écran
-const CARTE = '(max-width: 760px) 100vw, 60vw', GRANDE = 'max(100vw, 170vh)';
 const prets = new Map();
-function preparerPhoto(p, taille = CARTE) {
+function preparerPhoto(p) {
   if (!prets.has(p.image)) {
-    const image = Object.assign(new Image(+p.largeur, +p.hauteur), { decoding: 'sync', draggable: false, sizes: taille,
+    const image = Object.assign(new Image(+p.largeur, +p.hauteur), { decoding: 'sync', draggable: false, sizes: 'max(100vw, 170vh)',
       srcset: `img/photos/${p.image}-1280.avif 1280w, img/photos/${p.image}-2560.avif ${p.largeur}w`, src: `img/photos/${p.image}-2560.avif` });
     image.decode?.().catch(() => {});
     if (p.cadrage) image.style.objectPosition = `${p.cadrage}% 50%`;
@@ -213,13 +213,23 @@ function preparerPhoto(p, taille = CARTE) {
   }
   return prets.get(p.image);
 }
+// Les duels montrent une affiche dessinée d'après la photo (scripts/build_affiches.py). La vraie photo est gardée pour le pays trouvé
+function preparerAffiche(p) {
+  const cle = `${p.image}-affiche`, adresse = `img/photos/${cle}.avif`;
+  if (!prets.has(cle)) {
+    const image = Object.assign(new Image(1600, 1067), { decoding: 'sync', draggable: false, src: adresse });
+    if (courant) courant.preparer(adresse); else image.decode?.().catch(() => {});
+    prets.set(cle, image);
+  }
+  return prets.get(cle);
+}
 function preparerQuestion(q) {
-  if (q.type === 'duel') q.options.forEach((_, i) => preparerPhoto(D.photos.get(`${q.id}:${i}`)));
+  if (q.type === 'duel') q.options.forEach((_, i) => preparerAffiche(D.photos.get(`${q.id}:${i}`)));
 }
 // Affichées une première fois presque transparentes : la carte graphique fait son travail ici, pas en pleine chute
 function chauffer(classe, images) {
   if (calme || !images.length) return null;
-  return h('div', { class: `chauffe ${classe}`, 'aria-hidden': 'true' }, images.map(i => h('div', { class: classe === 'choix' ? 'photo-choix' : 'pays-photo' }, i)));
+  return h('div', { class: `chauffe ${classe}`, 'aria-hidden': 'true' }, images.map(i => (classe === 'choix' ? h('div', { class: 'photo-choix' }, h('span', { class: 'fenetre' }, i)) : h('div', { class: 'pays-photo' }, i))));
 }
 function prechargerSuite(reponses, q, indice) {   // les questions possibles après celle-ci
   if (reponses.length + 1 >= D.nombre) return;
@@ -248,7 +258,7 @@ function poser(reponses, sens = 1) {
   const cartes = q.options.map((o, i) => {
     const encre = !duel && h('span', { class: 'touche-encre', 'aria-hidden': 'true' });
     const bouton = h('button', { class: duel ? 'photo-choix' : 'touche-choix', type: 'button', onclick: () => choisir(i, bouton) },
-      duel ? Object.assign(preparerPhoto(photos[i]), { alt: photos[i].description }) : encre,
+      duel ? h('span', { class: 'fenetre' }, Object.assign(preparerAffiche(photos[i]), { alt: photos[i].description })) : encre,
       h('span', { class: 'choix-texte' }, h('strong', { text: o.titre })));
     if (encre) {                                                     // l'encre part de l'endroit où entre la souris
       const placer = ev => { const r = bouton.getBoundingClientRect(); encre.style.setProperty('--x', `${ev.clientX - r.left}px`); encre.style.setProperty('--y', `${ev.clientY - r.top}px`); };
@@ -300,7 +310,7 @@ function revelation(reponses) {
   const lignes = ordre.map((l, i) => h('li', {}, h('b', { text: classement.length - i }), h('span', { text: l.pays.nom })));
   const liste = h('ol', { 'aria-hidden': 'true' }, lignes);
   ecran('arrivee', h('section', { class: 'rouleau', 'aria-label': 'Classement en cours' }, h('div', { class: 'rouleau-fenetre' }, liste),
-    h('button', { class: 'btn btn--petit', type: 'button', text: 'Passer', onclick: () => resultat(reponses) })), chauffer('pays', [preparerPhoto(D.vues.get(gagnant), GRANDE)]));
+    h('button', { class: 'btn btn--petit', type: 'button', text: 'Passer', onclick: () => resultat(reponses) })), chauffer('pays', [preparerPhoto(D.vues.get(gagnant))]));
   decor.arrivee(gagnant, ROULEAU);
   const pas = lignes[0].offsetHeight;
   let vu = -1;
@@ -481,7 +491,7 @@ function resultat(reponses, enchaine = false) {
   const brut = D.brut.get(gagnant.pays.iso3);
   const titre = relief('h1', gagnant.pays.nom, { tabindex: '-1', classe: 'pays-titre' });
   const vue = D.vues.get(gagnant.pays.iso3);
-  const photo = Object.assign(preparerPhoto(vue, GRANDE), { alt: vue.description });
+  const photo = Object.assign(preparerPhoto(vue), { alt: vue.description });
   const cadre = h('div', { class: 'pays-photo' }, photo);
   const tampon = h('p', { class: 'tampon' }, h('b', { text: `${entier.format(gagnant.ressemblance)} %` }), 'de ressemblance');
   const texte = h('p', { class: 'pays-texte', text: brut.description });
@@ -702,6 +712,8 @@ function ouvrirDepuisAdresse() {
 try {
   await charger();
   decor = creerDecor(page, D.terre);
+  courant = creerCourant(page, () => roue);
+  if (courant) page.querySelector('.decor').after(courant.canvas);
   page.append(avancee.element);
   decor.nommer(new Map(D.pays.map(p => [p.iso3, p.nom])));
   ouvrirDepuisAdresse();
