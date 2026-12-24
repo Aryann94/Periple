@@ -3,6 +3,7 @@
 // ondulent aussi. Les vraies cartes HTML restent à leur place, transparentes : c'est elles qu'on clique, qu'on lit et qu'on atteint au clavier.
 // Sans WebGL 2 ou en mouvement réduit, creerCourant rend null et la page garde ses images en CSS, dessinées pareil.
 import { ressort, avancer, borner, calme } from './ressort.js';
+import { laisserFinir } from './chauffe.js';
 import { creerEau, creerOutils, couleur, souris, ONDE, TRACEE, TETE, TONS } from './courant.js';
 
 // ----- La photo du résultat devient une affiche là où passe la souris. À l'accueil, c'est l'inverse : les vraies couleurs apparaissent -----
@@ -67,15 +68,17 @@ void main() {
 }`;
 
 // page : la page Pays. roue : rend la roue du départ, ou null. Les cartes des duels et la photo sont lues dans la page.
-export function creerCourant(page, roue) {
+export async function creerCourant(page, roue) {
   if (calme || !window.gsap) return null;
   const canvas = Object.assign(document.createElement('canvas'), { className: 'courant' });
   canvas.setAttribute('aria-hidden', 'true');
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false, stencil: false }), eau = creerEau(gl);
   if (!eau) return null;
-  const { programme, verifier, regler, envoyer } = creerOutils(gl), carte = programme(POSER, CARTE), photo = programme(POSER, PHOTO);
+  const { programme, verifier, regler, envoyer, patienter } = creerOutils(gl), carte = programme(POSER, CARTE), photo = programme(POSER, PHOTO);
+  await patienter([carte, photo]); await eau.chauffer();
   if (!eau.prete(true)) return null;
   try { verifier(carte); verifier(photo); } catch (erreur) { console.warn('Le courant reste coupé :', erreur.message); return null; }
+  for (const { p } of [carte, photo]) { gl.useProgram(p); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); await laisserFinir(gl); }      // à blanc : ce premier dessin tomberait pendant l'arrivée du titre
 
   // ----- Couleurs et dessins -----
   const T = { creme: couleur('--key'), encre: couleur('--ink'), tranche: couleur('--key-edge'), ombre: couleur('--key-shade'), papier: couleur('--cream'), sable: couleur('--sand') };

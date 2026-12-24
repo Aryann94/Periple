@@ -709,9 +709,10 @@ function ouvrirDepuisAdresse() {
 }
 
 try {
+  const enChemin = creerCourant(page, () => roue);      // la carte graphique prépare son dessin pendant que les données arrivent
   await charger();
   decor = creerDecor(page, D.terre);
-  courant = creerCourant(page, () => roue);
+  courant = await enChemin;
   if (courant) page.querySelector('.decor').after(courant.canvas);
   page.append(avancee.element);
   decor.nommer(new Map(D.pays.map(p => [p.iso3, p.nom])));
