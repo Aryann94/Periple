@@ -71,8 +71,8 @@
     {
       "id": "souvenir", "angle": "souvenir", "principal": "culture", "theme": "Le souvenir", "question": "Quel souvenir rapportes-tu ?", "type": "choix",
       "options": [
-        {"titre": "Une carte postale d'un monument", "effets": [
-          {"critere": "culture", "valeur": 90, "poids": 0.8, "raison": "Tu gardes la trace d'un site historique."}]},
+        {"titre": "Un livre sur l'histoire du pays", "effets": [
+          {"critere": "culture", "valeur": 90, "poids": 0.8, "raison": "Tu t'intéresses à l'histoire du pays."}]},
         {"titre": "Un coquillage", "effets": [
           {"critere": "mer", "valeur": 80, "poids": 0.6, "raison": "Tu as passé du temps au bord de la mer."}]},
         {"titre": "Un caillou trouvé en randonnée", "effets": [
@@ -97,7 +97,7 @@
         {"titre": "Un sentier en pleine nature", "effets": [
           {"critere": "nature", "valeur": 90, "poids": 0.9, "raison": "Le sentier passe en pleine nature."},
           {"critere": "culture", "valeur": 25, "poids": 0.3, "raison": "Tu laisses le château de côté."}]},
-        {"titre": "Les ruines d'un château", "effets": [
+        {"titre": "Un château abandonné", "effets": [
           {"critere": "culture", "valeur": 90, "poids": 0.8, "raison": "Tu visites un site ancien."},
           {"critere": "nature", "valeur": 30, "poids": 0.4, "raison": "Tu laisses le sentier de côté."}]}
       ]
@@ -107,7 +107,7 @@
       "options": [
         {"titre": "À la mer", "effets": [
           {"critere": "mer", "valeur": 90, "poids": 0.9, "raison": "Tu veux une mer chaude à portée."}]},
-        {"titre": "Au frais, dans une église", "effets": [
+        {"titre": "Au frais, entre de vieux murs", "effets": [
           {"critere": "culture", "valeur": 80, "poids": 0.4, "raison": "Tu passes ce moment dans un site ancien."},
           {"critere": "mer", "valeur": 5, "poids": 0.8, "raison": "Tu ne cherches pas la mer."}]}
       ]
@@ -122,13 +122,13 @@
       ]
     },
     {
-      "id": "retour", "angle": "retour", "principal": "distance", "theme": "Le retour", "question": "Tu veux pouvoir rentrer vite chez toi ?", "type": "choix",
+      "id": "retour", "angle": "décalage horaire", "principal": "distance", "theme": "Le décalage horaire", "question": "Tu supportes le décalage horaire ?", "type": "choix",
       "options": [
-        {"titre": "Oui, dans la journée", "effets": [
-          {"critere": "distance", "valeur": 8, "poids": 0.8, "raison": "Tu ne pars pas loin de Paris."}]},
-        {"titre": "Le lendemain, ça me va", "effets": [
+        {"titre": "Non, je préfère l'éviter", "effets": [
+          {"critere": "distance", "valeur": 8, "poids": 0.8, "raison": "Près de Paris, l'heure change peu."}]},
+        {"titre": "Quelques heures, ça va", "effets": [
           {"critere": "distance", "valeur": 30, "poids": 0.7, "raison": "Tu restes assez près de Paris."}]},
-        {"titre": "Non, je veux partir loin", "effets": [
+        {"titre": "Oui, plus c'est loin, mieux c'est", "effets": [
           {"critere": "distance", "valeur": 95, "poids": 0.8, "raison": "Tu pars très loin de Paris."}]}
       ]
     },
@@ -148,22 +148,22 @@
     {
       "id": "pluie", "angle": "pluie", "principal": "culture", "theme": "La pluie", "question": "Et s'il pleut toute la journée ?", "type": "choix",
       "options": [
-        {"titre": "Je visite un palais", "effets": [
-          {"critere": "culture", "valeur": 95, "poids": 0.9, "raison": "Tu passes la journée dans un site historique."},
+        {"titre": "Je visite un musée", "effets": [
+          {"critere": "culture", "valeur": 95, "poids": 0.9, "raison": "Tu passes la journée à découvrir l'histoire du pays."},
           {"critere": "nature", "valeur": 35, "poids": 0.2, "raison": "Tu restes à l'intérieur."}]},
         {"titre": "Je vais marcher en forêt quand même", "effets": [
           {"critere": "nature", "valeur": 80, "poids": 0.5, "raison": "Même sous la pluie, tu veux être dehors."},
-          {"critere": "culture", "valeur": 30, "poids": 0.4, "raison": "Tu laisses le palais de côté."}]}
+          {"critere": "culture", "valeur": 30, "poids": 0.4, "raison": "Tu laisses le musée de côté."}]}
       ]
     },
     {
       "id": "carte", "angle": "dernier jour", "principal": "culture", "theme": "Le dernier jour", "question": "Il te reste une journée. Tu vas voir…", "type": "choix",
       "options": [
-        {"titre": "Une cité vieille de mille ans", "effets": [
+        {"titre": "L'endroit le plus ancien du pays", "effets": [
           {"critere": "culture", "valeur": 100, "poids": 0.8, "raison": "Tu vises un lieu chargé d'histoire."}]},
         {"titre": "La plus grande ville du pays", "effets": [
           {"critere": "villes", "valeur": 85, "poids": 0.5, "raison": "Tu vises une très grande ville."},
-          {"critere": "culture", "valeur": 40, "poids": 0.2, "raison": "Tu laisses la cité ancienne de côté."}]}
+          {"critere": "culture", "valeur": 40, "poids": 0.2, "raison": "Tu laisses le lieu ancien de côté."}]}
       ]
     }
   ]
