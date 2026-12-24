@@ -284,7 +284,7 @@ async function demarrer() {
       setTimeout(() => { vus.budget.raideur = 22; }, 1800);
     }, calme ? 0 : 500);
   }
-  new IntersectionObserver(([e]) => { enVue = e.isIntersecting; presenter(); }, { threshold: 0.5 }).observe($('.echelle'));
+  new IntersectionObserver(liste => { enVue = liste.at(-1).isIntersecting; presenter(); }, { threshold: 0.5 }).observe($('.echelle'));
   // À la toute première visite, la carte graphique prépare ses programmes de dessin : jusqu'à 0,2 s chacun, écran figé. Au milieu de l'arrivée, ça se voyait.
   // L'arrivée est donc jouée une fois en accéléré, cachée. Quand les images s'enchaînent, elle est jouée pour de vrai.
   const prochaine = () => new Promise(requestAnimationFrame), partir = () => { debut = 0; vue.rentrer(); imprimante.rejouer(); reveiller(); };

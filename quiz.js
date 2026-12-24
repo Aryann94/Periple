@@ -69,7 +69,7 @@ function ecran(nom, ...contenu) {
   scenes = null;
   page.dataset.ecran = nom;
   racine.replaceChildren(...contenu.filter(Boolean));
-  if (!enRetrait()) scrollTo({ top: 0, behavior: 'instant' });
+  if (enRetrait()) page.dataset.y = 0; else scrollTo({ top: 0, behavior: 'instant' });      // un nouvel écran se montre du haut, même préparé pendant qu'on est ailleurs
   vitre(0);
 }
 const anime = (cible, valeurs) => { if (!calme) animations.push(gsap.from(cible, valeurs)); };
@@ -359,7 +359,7 @@ function creerRadar(prof, surAxe) {
     ['toi', 'pays'].forEach(k => gsap.to(vu[k], { ...but[k], duration: duree, ease: k === 'toi' ? 'back.out(1.4)' : 'expo.out', overwrite: true, onUpdate: dessiner }));
   };
   dessiner();
-  new IntersectionObserver(([e], o) => { if (e.isIntersecting) { ouvert = true; aller(1.1); o.disconnect(); } }, { threshold: 0.4 }).observe(zone);
+  new IntersectionObserver((liste, o) => { if (liste.at(-1).isIntersecting) { ouvert = true; aller(1.1); o.disconnect(); } }, { threshold: 0.4 }).observe(zone);
   return {
     zone,
     montrer(ligne, axe) {

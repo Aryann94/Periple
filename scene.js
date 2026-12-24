@@ -980,10 +980,12 @@ export async function init({ onProgress = () => {} } = {}) {
   render();
   onProgress(1);
 
-  new IntersectionObserver(([e]) => {
+  // Tous les états reçus, dans l'ordre : une machine chargée en livre deux d'un coup (caché, puis visible).
+  // Lire seulement le premier laissait la scène arrêtée sur une image, et le défilement n'y changeait plus rien.
+  new IntersectionObserver(etats => etats.forEach(e => {
     if (e.isIntersecting && !onScreen) { mask.clear(); awake = 0; }     // retour sur l'accueil : on repart sans trace du curseur
     onScreen = e.isIntersecting; sync();
-  }).observe(canvas);
+  })).observe(canvas);
   new ResizeObserver(() => fit()).observe(canvas);
 
   return {

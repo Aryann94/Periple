@@ -154,17 +154,19 @@ const Pages = (() => {
     const avant = actuelle, accueil = nom === 'index.html';
     const sens = PAGES.indexOf(nom) >= PAGES.findIndex(n => pages.get(n) === avant) ? 1 : -1;   // la fenêtre penche du côté où on va dans le menu
     avant.inert = true;                                // la page quittée ne répond plus (et ne touche plus à l'adresse)
-    avant.dataset.y = scrollY;
     marquer(nom);                                      // réponse immédiate au clic
     window.Menu?.plier(1600);
+    const demande = new URL(url, location.href).search;                    // ?pays=JPN
     if (historique) {
       avant.dataset.adresse = location.href;
-      if (!new URL(url, location.href).search) url = pages.get(nom)?.dataset.adresse || url;    // une page déjà vue retrouve son adresse (le résultat du quiz, par exemple), sauf si le lien demande un pays
+      if (!demande) url = pages.get(nom)?.dataset.adresse || url;    // une page déjà vue retrouve son adresse (le résultat du quiz, par exemple), sauf si le lien demande un pays
       history.pushState(null, '', url);
     }
     try {
       const page = await monter(nom);
-      const y = retour ? +(page.dataset.y || 0) : 0;
+      // Une page déjà vue se retrouve là où on l'a laissée, comme un onglet. L'accueil repart du haut, et aussi une page à qui le lien demande un pays.
+      const y = retour || !(accueil || demande) ? +(page.dataset.y || 0) : 0;
+      avant.dataset.y = scrollY;                       // relevé au dernier moment : le défilement doux continue pendant le chargement
       avant.dispatchEvent(new Event('page:sortie'));   // la page quittée arrête son défilement doux et ses scènes
       if (avant === pages.get('index.html')) window.Scroll?.pause();
       racine.classList.add('en-transition');
@@ -213,6 +215,7 @@ const Pages = (() => {
       actuelle = page;
       document.title = page.dataset.titre;
       scrollTo(0, y);
+      hauteur = y;                                     // la page retrouve sa place : le menu ne prend pas ça pour une descente
       if (accueil) window.Scroll?.reprendre(y);
       page.dispatchEvent(new Event('page:prete'));     // elle est seule à l'écran, à sa place et à sa hauteur
       auDebut();
