@@ -3,7 +3,7 @@
 // Une page déjà visitée est gardée en mémoire, cachée : la scène 3D et le quiz se retrouvent tels quels.
 const Pages = (() => {
   // ----- Réglages -----
-  const PAGES = ['index.html', 'destinations.html', 'passeports.html', 'budget.html'];   // dans l'ordre du menu
+  const PAGES = ['index.html', 'destinations.html', 'passeports.html', 'budget.html', 'projet.html'];   // dans l'ordre du menu
   const DUREE  = 1.05;                  // secondes : un seul geste, du lien cliqué au plein écran
   const BASCULE = 0.13;                 // radians : le hublot penche à mi-course, comme l'astronaute, puis se redresse
   const RELIEF = [                      // comme les lettres du titre : contour, décalage horizontal et vertical (px)
@@ -264,16 +264,16 @@ const Pages = (() => {
     marquer(nom);                                      // réponse immédiate au clic
     window.Menu?.plier(1600);
     url = avecPays(url, historique);
-    const demande = new URL(url, location.href).search;                    // ?pays=JPN, du lien ou du quiz
+    const { search: demande, hash } = new URL(url, location.href), ancre = !retour && hash;      // ?pays=JPN, du lien ou du quiz. #donnees : une partie de la page Projet
     if (historique) {
       avant.dataset.adresse = location.href;
-      if (!demande) url = pages.get(nom)?.dataset.adresse || url;    // une page déjà vue retrouve son adresse (le résultat du quiz, par exemple), sauf si on lui demande un pays
+      if (!demande && !ancre) url = pages.get(nom)?.dataset.adresse || url;    // une page déjà vue retrouve son adresse (le résultat du quiz, par exemple), sauf si on lui demande un pays
       history.pushState(null, '', url);
     } else if (url !== location.href) history.replaceState(null, '', url);
     try {
       const page = await prete(await monter(nom), ATTENTE_MAX);
       // Une page déjà vue se retrouve là où on l'a laissée, comme un onglet. L'accueil repart du haut, et aussi une page à qui le lien demande un pays.
-      const y = retour || !(accueil || demande) ? +(page.dataset.y || 0) : 0;
+      let y = retour || !(accueil || demande) ? +(page.dataset.y || 0) : 0;
       avant.dataset.y = scrollY;                       // relevé au dernier moment : le défilement doux continue pendant le chargement
       avant.dispatchEvent(new Event('page:sortie'));   // la page quittée arrête son défilement doux et ses scènes
       if (avant === pages.get('index.html')) window.Scroll?.pause();
@@ -283,6 +283,8 @@ const Pages = (() => {
       page.classList.add('page--entre');
       page.style.clipPath = 'polygon(0 0,0 0,0 0)';
       page.hidden = false;
+      const partie = ancre && [...page.querySelectorAll('section[id]')].find(s => `#${s.id}` === ancre);
+      if (partie) y = Math.max(0, partie.getBoundingClientRect().top - page.getBoundingClientRect().top + page.scrollTop - parseFloat(getComputedStyle(partie).scrollMarginTop));
       page.scrollTop = y;
       racine.classList.toggle('is-loading', accueil && !!document.getElementById('preloader'));
       racine.classList.toggle('is-arriving', accueil && !('arrivee' in page.dataset));
