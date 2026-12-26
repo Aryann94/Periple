@@ -46,8 +46,11 @@
 .avec-valise .pj-pourquoi { padding-top: clamp(56px, 10svh, 112px); }
 .page-projet:not(.avec-valise) .pj-ici { display: none; }      /* « Ici, les six notes du Japon » : rien à montrer sans le dessin */
 
+/* Au doigt, un geste emmène bien plus loin qu'un cran de molette et sautait des étapes : le même trajet y est plus long */
+.pj-presentation { --pas: 1; }
+@media (pointer: coarse) { .pj-presentation { --pas: 1.7; } }
 @media (prefers-reduced-motion: no-preference) {
-  .avec-valise .pj-presentation { height: calc(var(--ecran) * 15.65); }      /* la valise en prend 8, le panneau 6,15, les données 1,5 (ECRANS, dans chaque script) */
+  .avec-valise .pj-presentation { height: calc(var(--ecran) * (15.45 * var(--pas) + 1)); }      /* en écrans défilés : la valise en prend 7, le panneau 6,95, les données 1,5 (ECRANS, dans chaque script), et l'écran lui-même 1 */
   .avec-valise .pj-vue { position: sticky; top: 0; height: var(--ecran); padding: 0; overflow: clip; }
   .avec-valise .pj-pourquoi { position: absolute; width: 1px; height: 1px; padding: 0; margin: 0; overflow: hidden; clip-path: inset(50%); }      /* le mur la montre */
   .avec-valise .pj-fiche { will-change: transform; }
@@ -73,7 +76,7 @@
 @media (scripting: enabled) {
   .page-projet[data-attendre] .pj-vue { visibility: hidden; }
   .page-projet[data-attendre]:not(.avec-valise) .pj-vue { height: var(--ecran); box-sizing: border-box; overflow: clip; }
-  @media (prefers-reduced-motion: no-preference) { .page-projet[data-attendre] .pj-presentation { height: calc(var(--ecran) * 15.65); } }
+  @media (prefers-reduced-motion: no-preference) { .page-projet[data-attendre] .pj-presentation { height: calc(var(--ecran) * (15.45 * var(--pas) + 1)); } }
 }
 /* ----- Technique : le panneau (projet-panneau.js) en montre les phrases. Sans lui, elles se lisent ici ----- */
 .pj-technique { padding: clamp(96px, 18svh, 192px) var(--gutter) clamp(64px, 12svh, 128px); }
@@ -81,7 +84,7 @@
 .projet .pj-technique h3 { margin-bottom: var(--pres); font-size: var(--t-xl); font-weight: 700; line-height: var(--lh-titre); letter-spacing: var(--ls-titre); text-wrap: balance; }
 .pj-technique p { font-size: var(--t-l); line-height: 1.45; text-wrap: pretty; }
 @media (prefers-reduced-motion: no-preference) {
-  :is(.avec-valise, [data-attendre]) .pj-technique { position: absolute; left: 0; top: calc(var(--ecran) * 8.75); width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }      /* à la hauteur de la première étape */
+  :is(.avec-valise, [data-attendre]) .pj-technique { position: absolute; left: 0; top: calc(var(--ecran) * 8.75 * var(--pas)); width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }      /* à la hauteur de la première étape */
 }
 
 /* La liste des photos s'ouvre comme une grande touche */
@@ -101,7 +104,7 @@
 .pj-accroche { --e: calc(var(--ecran) / 100); box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: calc(var(--e) * 3); padding: calc(var(--e) * 5) max(var(--gutter), 88px) calc(var(--e) * 2); }
 .pj-ancre { display: block; }
 @media (prefers-reduced-motion: no-preference) {
-  :is(.avec-valise, [data-attendre]) .pj-ancre { position: absolute; top: calc(var(--ecran) * 14.35); }
+  :is(.avec-valise, [data-attendre]) .pj-ancre { position: absolute; top: calc(var(--ecran) * 15.15 * var(--pas)); }
   :is(.avec-valise, [data-attendre]) .pj-donnees { position: sticky; top: 0; height: var(--ecran); margin-top: calc(-1 * var(--ecran)); overflow: clip; pointer-events: none; }      /* par-dessus la scène, collée comme elle */
   :is(.avec-valise, [data-attendre]) .pj-accroche { height: 100%; translate: var(--x, 110vw) 0; }
   .avec-valise .pj-donnees a { pointer-events: auto; }

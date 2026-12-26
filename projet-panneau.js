@@ -5,14 +5,14 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { borner, ressort, avancer } from './ressort.js';
-import { C, U, MUR, rvb, part, piece } from './projet-objets.js';
+import { C, MUR, rvb, part, piece } from './projet-objets.js';
 
 const JOURS = 14, POSTES = [['hebergement', 'Les nuits', '#9A90E6'], ['repas', 'Les repas', '#EDA85F'], ['activites', 'Les sorties', '#E57352'], ['transport', 'Les trajets', '#AEB8E8']];
 const COLLES = ['JPN', 'EGY', 'ISL', 'BRA'], VISAS = { sans_visa: 'sans visa', e_visa: 'visa en ligne', visa_arrivee: 'visa à l\'arrivée', eta: 'autorisation', visa_requis: 'visa à demander' };      // les quatre pays collés sur la valise
 const VOLET = '#2E2B78', VOLET2 = '#282569', CREME = '#FFF7E6', OR = '#F6B871';
 
-// Le déroulé, en écrans défilés après la valise : la caméra lève les yeux, puis six étapes
-const MONTE = [0.3, 1.35], PREMIER = 0.68, PAS = 0.8, ETAPES = 6;
+// Le déroulé, en écrans défilés après la valise : la caméra lève les yeux, puis sept étapes
+const MONTE = [0.3, 1.35], PREMIER = 0.68, PAS = 0.8, ETAPES = 7;
 export const ECRANS = MONTE[1] + ETAPES * PAS;
 
 const lireDonnees = async lire => {
@@ -83,14 +83,22 @@ function peindre(D, cols, rangs, cw, ch, large) {
   e = etape(3); titre(e, `Le site compte ${JOURS} jours, puis dessine.`);
   D.postes.forEach((p, i) => { const d = (large ? 2 : 4) + i * (large ? 2 : 3); e.ligne(d, p.nom, CREME, note); e.ligne(d, `${p.total} €`, CREME, { x: l - m, fin: true, ...note }); e.barre(d + 1, p.total / max, p.coul); });
   e.ligne(nb - 2, 'Total', OR, { taille: 0.6, n2: 2 }); e.ligne(nb - 2, `${D.total} €`, OR, { x: l - m, fin: true, taille: 0.6, n2: 2 });
-  // 5. La règle de chaque page, et ce qu'elle ne sait pas
-  e = etape(4); titre(e, 'Chaque page suit une règle simple.');
-  [['Quiz', 'Il garde le pays le plus proche de tes réponses.', `Il compare ${D.notes} pays seulement.`], ['Globe', 'Il colore les pays selon ton visa.', 'Visas de février 2026, en partie vérifiés à la main.'], ['Budget', 'Il multiplie les prix par tes jours.', 'L\'avion n\'est pas compté.']].forEach(([a, b, c], i) => {
+  // 5. Les notes du quiz (scripts/build_scores.py)
+  e = etape(4); titre(e, 'Le quiz donne six notes à chaque pays.');
+  [['Culture', 'sites de l\'Unesco'], ['Nature', 'forêts, espaces vides'], ['Villes', 'très grandes villes'], ['Prix', '100 = le moins cher'], ['Distance', 'depuis Paris'], ['Mer', 'côtes et chaleur']].forEach(([a, b], i) => {
+    if (large) { const x = m + (i % 3) * l * 0.335, d = 3 + Math.floor(i / 3) * 3; e.ligne(d, a, OR, { x, taille: 0.98 }); e.ligne(d + 1, b, CREME, { x, ...note }); }
+    else { const d = 4 + i * 2; e.ligne(d, a, OR, { taille: 0.86 }); e.ligne(d, b, CREME, { x: l - m, fin: true, ...note }); }
+  });
+  if (large) { e.ligne(nb - 3, `Le premier des ${D.notes} pays a 100, le dernier a 0.`, CREME, note); e.ligne(nb - 2, 'Le pays le plus proche de tes réponses gagne.', LILAS, note); }
+  else e.texte(e.texte(nb - 4, `Le premier des ${D.notes} pays a 100, le dernier a 0.`, CREME, note), 'Le pays le plus proche de tes réponses gagne.', LILAS, note);
+  // 6. La règle de chaque page, et ce qu'elle ne sait pas
+  e = etape(5); titre(e, 'Chaque page suit une règle simple.');
+  [['Quiz', 'Il compare tes réponses aux notes des pays.', `Il connaît ${D.notes} pays seulement.`], ['Globe', 'Il colore les pays selon ton visa.', 'Visas de février 2026, en partie vérifiés à la main.'], ['Budget', 'Il multiplie les prix par tes jours.', 'L\'avion n\'est pas compté.']].forEach(([a, b, c], i) => {
     if (large) { const d = [2, 6, 10][i]; e.ligne(d, a, OR, { taille: 0.64, n2: 2 }); e.ligne(d, b, CREME, { x: l * 0.235, taille: 0.84 }); e.ligne(d + 1, c, LILAS, { x: l * 0.235, ...note }); }
     else { const d = 3 + i * 6; e.ligne(d, a, OR, { taille: 0.94 }); e.texte(e.texte(d + 1, b, CREME, note), c, LILAS, note); }
   });
-  // 6. Les outils
-  e = etape(5); titre(e, 'Fait en HTML, CSS et JavaScript, avec :');
+  // 7. Les outils
+  e = etape(6); titre(e, 'Fait en HTML, CSS et JavaScript, avec :');
   [['Python', 'range les données'], ['SPARQL', 'lit Wikidata'], ['mapshaper', 'allège la carte'], ['Three.js', 'dessine la 3D'], ['D3', 'trace les cartes'], ['GSAP', 'anime les pages'], ['Lenis', 'adoucit la molette'], ['Web Audio', 'joue les sons'], ['GitHub', 'met en ligne']].forEach(([a, b], i) => {
     if (large) { const x = m + (i % 3) * l * 0.335, d = 3 + Math.floor(i / 3) * 3; e.ligne(d, a, OR, { x, taille: 0.98 }); e.ligne(d + 1, b, CREME, { x, ...note }); }
     else { const d = 3 + i * 2; e.ligne(d, a, OR, { taille: 0.86 }); e.ligne(d, b, CREME, { x: l - m, fin: true, ...note }); }
@@ -163,7 +171,7 @@ export async function creerPanneau({ scene, camera, canvas, zone, lire, mur, sou
     g.fillStyle = C.encre; g.font = `700 ${(etroit ? 0.215 : 0.25) * px}px "Bricolage Grotesque"`; g.textBaseline = 'middle'; g.fillText('Explication technique', 0.2 * px, c.height / 2 - 0.012 * px);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.premultiplyAlpha = true; t.anisotropy = 8;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(le, ens), new THREE.MeshBasicMaterial({ map: t, transparent: true, premultipliedAlpha: true, depthWrite: false })); m.position.set(0, ye, 0.085); m.renderOrder = 12; decor.add(m);
-    for (let i = 0; i < N; i++) { const q = piece(decor, new THREE.CylinderGeometry(0.055, 0.055, 0.05, 24).rotateX(Math.PI / 2), C.encre, { x: le / 2 - (etroit ? 0.68 : 1.17) + i * (etroit ? 0.115 : 0.19), y: ye + 0.012, z: 0.1, rx: null, trait: 2.4 }); if (etroit) q.scale.setScalar(0.75); lampes.push(q.plein.material.uniforms.c); }
+    for (let i = 0; i < N; i++) { const q = piece(decor, new THREE.CylinderGeometry(0.055, 0.055, 0.05, 24).rotateX(Math.PI / 2), C.encre, { x: le / 2 - (etroit ? 0.795 : 1.36) + i * (etroit ? 0.115 : 0.19), y: ye + 0.012, z: 0.1, rx: null, trait: 2.4 }); if (etroit) q.scale.setScalar(0.75); lampes.push(q.plein.material.uniforms.c); }
     // Les deux câbles
     for (const s of [-1, 1]) { piece(decor, new THREE.CylinderGeometry(0.028, 0.028, 6, 10), C.encre, { x: s * L * 0.78, y: HH + 3, z: -0.33, rx: null, trait: 1.5 }); piece(decor, new RoundedBoxGeometry(0.26, 0.14, 0.24, 3, 0.05), C.cuir, { x: s * L * 0.78, y: HH + 0.05, z: -0.33, rx: null, trait: 2.6 }); }
     // Son ombre sur le mur
