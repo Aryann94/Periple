@@ -155,7 +155,7 @@ function creerVolets() {
 }
 
 // La suite de la valise (projet-valise.js) : même mur, même caméra
-export async function creerPanneau({ scene, camera, canvas, zone, lire, mur, souffler }) {
+export async function creerPanneau({ scene, camera, canvas, zone, lire, mur, souffler, aller }) {
   const D = await lireDonnees(lire), N = ETAPES;
   const pendu = new THREE.Group(), volets = creerVolets(); pendu.add(volets); scene.add(pendu);
   let W = 0, H = 0, cols, rangs, cellules = [], dessin, decor = null, lampes = [], G, ombre, etape = -1, montre = -1, loin = true;
@@ -178,14 +178,38 @@ export async function creerPanneau({ scene, camera, canvas, zone, lire, mur, sou
     g.fillStyle = C.encre; g.font = `700 ${(etroit ? 0.215 : 0.25) * px}px "Bricolage Grotesque"`; g.textBaseline = 'middle'; g.fillText('Explication technique', 0.2 * px, c.height / 2 - 0.012 * px);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.premultiplyAlpha = true; t.anisotropy = 8;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(le, ens), new THREE.MeshBasicMaterial({ map: t, transparent: true, premultipliedAlpha: true, depthWrite: false })); m.position.set(0, ye, 0.085); m.renderOrder = 12; decor.add(m);
-    for (let i = 0; i < N; i++) { const q = piece(decor, new THREE.CylinderGeometry(0.055, 0.055, 0.05, 24).rotateX(Math.PI / 2), C.encre, { x: le / 2 - (etroit ? 0.795 : 1.36) + i * (etroit ? 0.115 : 0.19), y: ye + 0.012, z: 0.1, rx: null, trait: 2.4 }); if (etroit) q.scale.setScalar(0.75); lampes.push(q.plein.material.uniforms.c); }
+    for (let i = 0; i < N; i++) { const q = piece(decor, new THREE.CylinderGeometry(0.055, 0.055, 0.05, 24).rotateX(Math.PI / 2), C.encre, { x: le / 2 - (etroit ? 0.795 : 1.36) + i * (etroit ? 0.115 : 0.19), y: ye + 0.012, z: 0.1, rx: null, trait: 2.4 }); if (etroit) q.scale.setScalar(0.75); lampes.push({ c: q.plein.material.uniforms.c, o: q, taille: etroit ? 0.75 : 1 }); }
     // Les deux câbles
     for (const s of [-1, 1]) { piece(decor, new THREE.CylinderGeometry(0.028, 0.028, 6, 10), C.encre, { x: s * L * 0.78, y: HH + 3, z: -0.33, rx: null, trait: 1.5 }); piece(decor, new RoundedBoxGeometry(0.26, 0.14, 0.24, 3, 0.05), C.cuir, { x: s * L * 0.78, y: HH + 0.05, z: -0.33, rx: null, trait: 2.6 }); }
     // Son ombre sur le mur
     if (ombre) { scene.remove(ombre); ombre.geometry.dispose(); }
     ombre = new THREE.Mesh(new THREE.ShapeGeometry(carre(new THREE.Shape(), -L, -HH, L, HH + ens - 0.05, 0.16)), new THREE.MeshBasicMaterial({ color: new THREE.Color(...rvb('#3A2F55').toArray()), transparent: true, opacity: 0.2, depthWrite: false })); ombre.renderOrder = 11; scene.add(ombre);
   }
-  const allumer = () => lampes.forEach((c, i) => { c.value = rvb(i <= etape ? '#FFF7E6' : '#7A4A2A'); });
+  const allumer = () => { lampes.forEach(({ c }, i) => { c.value = rvb(i <= etape ? '#FFF7E6' : '#7A4A2A'); }); boutons.forEach((b, i) => { if (i === etape) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); }); };
+
+  // ----- Les lampes mènent à leur étape. De vrais boutons, transparents, suivent celles du dessin : la souris, le doigt et le clavier marchent sans rien de plus -----
+  const voyants = document.createElement('div'), pose = new THREE.Vector3(); let vise = null, viseFin = 0, touchee = -1, ouVoyants = '';
+  voyants.className = 'pj-voyants'; voyants.setAttribute('role', 'group'); voyants.setAttribute('aria-label', 'Étapes de l\'explication technique');
+  const phrases = [...zone.querySelectorAll('.pj-technique h3')], boutons = Array.from({ length: N }, (_, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', `Étape ${i + 1} : ${phrases[i].textContent}`);
+    b.addEventListener('click', () => { vise = i; viseFin = performance.now() + 1700; aller(MONTE[1] + (i + 0.5) * PAS); });      // vise : le panneau écrit tout de suite cette étape, sans passer par celles du milieu
+    for (const [ev, v] of [['pointerenter', i], ['pointerleave', -1], ['focus', i], ['blur', -1]]) b.addEventListener(ev, e => { if (v < 0 || e.pointerType === 'mouse' || (ev === 'focus' && b.matches(':focus-visible'))) touchee = v; });      // au doigt, la lampe resterait gonflée
+    voyants.append(b); return b;
+  });
+  zone.querySelector('.pj-noms').after(voyants);
+  addEventListener('wheel', () => { vise = null; }, { passive: true });
+  const ecranLampe = i => { const q = lampes[i].o.position; pose.set(q.x, q.y, 0.13); pendu.localToWorld(pose).project(camera); return [(pose.x + 1) * W / 2, (1 - pose.y) * H / 2]; };
+  function placerVoyants(la) {
+    if (voyants.classList.toggle('la', la)) {
+      const [x0, y0] = ecranLampe(0), [x1, y1] = ecranLampe(N - 1), l = (x1 - x0) / (N - 1) * N, ou = `${((x0 + x1 - l) / 2).toFixed(1)}px ${((y0 + y1) / 2).toFixed(1)}px ${l.toFixed(1)}px`;
+      if (ou !== ouVoyants) { ouVoyants = ou; const [x, y, w] = ou.split(' '); voyants.style.cssText = `translate:${x} ${y};width:${w}`; }
+    }
+  }
+  function gonfler(dt) {
+    let vif = false;
+    lampes.forEach((l, i) => { const but = l.taille * (i === touchee ? 1.35 : 1), g = l.o.scale, d = but - g.x; if (Math.abs(d) > 0.002) { g.setScalar(g.x + d * (1 - Math.exp(-18 * dt))); vif = true; } });
+    return vif;
+  }
 
   const place = { x: 0, y: 0 };
   function* mesures({ W: l, H: h, dpr, VH0: VH, cy0, z0, XF, etroit }) {
@@ -267,15 +291,17 @@ export async function creerPanneau({ scene, camera, canvas, zone, lire, mur, sou
     // s : les écrans défilés depuis la fin de la valise. Rend le chemin fait par la caméra, de 0 à 1
     avancer(dt, s, souris) {
       const chemin = part(MONTE, s); loin = s < MONTE[0];
-      pendu.visible = ombre.visible = !loin; if (loin) { suite.vif = false; return 0; }
-      const n = s < PREMIER ? -1 : borner(0, N - 1, Math.floor((s - MONTE[1]) / PAS));
+      pendu.visible = ombre.visible = !loin; if (loin) { placerVoyants(false); suite.vif = false; return 0; }
+      let n = s < PREMIER ? -1 : borner(0, N - 1, Math.floor((s - MONTE[1]) / PAS));
+      if (vise !== null) { if (n === vise || performance.now() > viseFin) vise = null; else n = vise; }
       if (n >= 0 && n !== etape) { etape = n; afficher(n); allumer(); balance.vitesse += 0.03; }
       const la = !!souris?.ici && chemin > 0.6; tourX.but = la ? (souris.y / H - 0.5) * 0.09 : 0; tourY.but = la ? (souris.x / W - 0.5) * 0.16 : 0;
       if (la && avant.la && (souris.x !== avant.x || souris.y !== avant.y)) { const d = Math.ceil(Math.hypot(souris.x - avant.x, souris.y - avant.y) / 14), m = Math.min(d, 30); for (let i = 1; i <= m; i++) frole(avant.x + (souris.x - avant.x) * i / m, avant.y + (souris.y - avant.y) * i / m); }
       avant.la = la; if (la) { avant.x = souris.x; avant.y = souris.y; }
       let vif = false; for (const r of [tourX, tourY, balance]) vif = avancer(r, dt) || vif;
       entendu = chemin > 0.4 && s < ECRANS + 0.5;
-      suite.vif = tourner(dt) || vif || chemin < 1; poserPanneau(); return chemin;
+      vif = gonfler(dt) || vif;
+      suite.vif = tourner(dt) || vif || chemin < 1; poserPanneau(); placerVoyants(chemin > 0.9 && s < ECRANS + 0.6); return chemin;
     },
   };
   return suite;

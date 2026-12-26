@@ -323,8 +323,8 @@ export async function creerPresentation(page, { lire, souffler = async () => {},
     // ----- Dessiner -----
     const vif = eau?.avancer(dt, { left: 0, top: decale, width: W, height: H }); if (vif) rendu.resetState();
     F.aEau.value = vif && places.length ? 1 : 0; F.eauTrace.value.sourceTexture = eau?.trace ?? null;
-    // En haut de page, si rien ne bouge, l'image d'avant reste bonne : la carte graphique se repose
-    const trace = suivreTrace(performance.now()), bouge = aDessiner || trace || traceAvant || mur.vif || arrivee < 1 || p > T.phrase[0] * 0.8 || Math.abs(but - tout) > 1e-5 || suite?.vif || saut.y > 0 || Math.abs(saut.v) + Math.abs(saut.e.vitesse) + Math.abs(etiquette.vitesse) + Math.abs(penche.vitesse) > 0.012 || Math.hypot(regard.x - rx, regard.y - ry) > 2e-5 || camera.position.x !== vueAvant.x;
+    // En haut de page et à partir du panneau, si rien ne bouge, l'image d'avant reste bonne : la carte graphique se repose
+    const trace = suivreTrace(performance.now()), bouge = aDessiner || trace || traceAvant || mur.vif || arrivee < 1 || (p > T.phrase[0] * 0.8 && !suite?.posee) || Math.abs(but - tout) > 1e-5 || suite?.vif || saut.y > 0 || Math.abs(saut.v) + Math.abs(saut.e.vitesse) + Math.abs(etiquette.vitesse) + Math.abs(penche.vitesse) > 0.012 || Math.hypot(regard.x - rx, regard.y - ry) > 2e-5 || camera.position.x !== vueAvant.x;
     // La vue ne défile pas : l'image normale et celle qu'on voit sous l'eau sont refaites à tour de rôle. L'autre a une image de retard, et le travail tombe de moitié
     const posee = trace && traceAvant && !aDessiner && arrivee >= 1 && Math.abs(but - tout) < 1e-4 && camera.position.distanceToSquared(vueAvant) < 1e-8 && saut.y <= 0;
     vueAvant.copy(camera.position); traceAvant = trace;
@@ -380,7 +380,7 @@ export async function creerPresentation(page, { lire, souffler = async () => {},
     eau = e; pretes = true;
     if (!creerSuite) return;
     await doucement(true);
-    const g = new THREE.Object3D(), s = await creerSuite({ scene: g, camera, canvas, zone, lire, mur, souffler: doucement, decalage: () => decale });
+    const g = new THREE.Object3D(), s = await creerSuite({ scene: g, camera, canvas, zone, lire, mur, souffler: doucement, decalage: () => decale, aller: s => defilement.vers((1 + s / ECRANS) / (1 + PLUS) * Math.max(1, zone.offsetHeight - H)) });
     labo.add(g);
     for (let m = null; m !== donnees;) {      // la fenêtre a changé de taille entre-temps : on recommence
       m = donnees; for (const _ of s.mesures(m)) await doucement();

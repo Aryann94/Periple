@@ -69,6 +69,11 @@
   .avec-valise .pj-cas > * { grid-area: 1 / 1; }
   .avec-valise .pj-textes .vu .pj-cas > :not(.la) span { transform: translateY(115%); }
   .avec-valise .pj-textes .vu .pj-cas > .parti span { transform: translateY(-115%); }
+  /* Les lampes du panneau, une par étape : des boutons transparents posés dessus (projet-panneau.js) */
+  .avec-valise .pj-voyants { position: absolute; left: 0; top: 0; display: flex; visibility: hidden; }
+  .avec-valise .pj-voyants.la { visibility: visible; }
+  .avec-valise .pj-voyants button { flex: 1; height: 48px; margin-top: -24px; padding: 0; background: none; border: 0; border-radius: var(--r-s); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .avec-valise .pj-voyants button:focus-visible { outline: var(--stroke) solid var(--ink); outline-offset: -4px; }
   .avec-valise .pj-noms { display: block; position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; }
   .page-projet.avec-valise .projet .pj-noms a { position: absolute; left: 0; top: 0; translate: -50% 0; white-space: nowrap; pointer-events: auto; }
 }

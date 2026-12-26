@@ -21,7 +21,7 @@ export async function creerSuite(outils) {
   section.addEventListener('focusin', () => { if (!arrive && zone.closest('.avec-valise')) document.getElementById('donnees').scrollIntoView({ behavior: 'auto' }); });
 
   return {
-    ecrans: creerSuite.ecrans, place, vif: false, clic: panneau.clic, get limite() { return etait ? null : panneau.limite; },
+    ecrans: creerSuite.ecrans, place, vif: false, posee: false, clic: panneau.clic, get limite() { return etait ? null : panneau.limite; },
     *mesures(m) {
       yield* panneau.mesures(m); H = m.H; avant = null;
       const large = m.VH0 * m.W / m.H;
@@ -40,10 +40,10 @@ export async function creerSuite(outils) {
       if ((ici || etait) && x !== avant) mur.style.setProperty('--x', `${x.toFixed(1)}px`);
       etait = ici;      // remonter d'un coup : il faut encore ranger les fiches, une fois
       // Quand le mur s'arrête, les fiches se balancent un peu
-      vitesse += ((avant === null ? 0 : (x - avant) / Math.max(dt, 1e-3)) - vitesse) * Math.min(1, dt * 12); avant = x;
+      vitesse += ((avant === null ? 0 : (x - avant) / Math.max(dt, 1e-3)) - vitesse) * Math.min(1, dt * 12); avant = x; if (Math.abs(vitesse) < 2) vitesse = 0;      // sans ce seuil, elle n'atteint jamais zéro et tout se redessine sans fin
       let vif = false;
       for (const f of fiches) { f.balance.but = ici ? borner(-7, 7, vitesse / innerWidth * -4) : 0; if (avancer(f.balance, dt)) { vif = true; poser(f); } }
-      this.vif = panneau.vif || vif;
+      this.vif = panneau.vif || vif; this.posee = s > 0 && chemin >= 1 && !this.vif;      // posee : rien ne bouge tout seul, projet-valise.js garde l'image d'avant tant qu'on ne défile pas
       return chemin;
     },
   };

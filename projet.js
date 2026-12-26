@@ -60,8 +60,18 @@ Promise.all([
 
 { const main = page.querySelector('.projet'); creerPied({ page, piste: main, leve: main, hauteur: () => innerHeight, suivante: ['index.html', 'Accueil'], remonter: () => defilement.vers(0), bas: () => scrollTo(0, document.documentElement.scrollHeight) }); }
 
-// Les photos sont en bas : elles attendent qu'on s'en approche
+// Les photos sont en bas. Leur galerie se prépare au premier moment calme après l'ouverture : sinon ce travail tombe pendant que la caméra glisse vers les données. Qui défile sans s'arrêter la lance en approchant
 creerCiel(page);
 animer(page);
-const guetteur = new IntersectionObserver(([e]) => { if (e.isIntersecting) { guetteur.disconnect(); photos(e.target).catch(sinon); } }, { rootMargin: '150% 0px' });
-guetteur.observe(page.querySelector('#photos'));
+const enBas = page.querySelector('#photos');
+let lancees = false, geste = 0;
+const preparerPhotos = () => { if (lancees) return; lancees = true; guetteur.disconnect(); removeEventListener('scroll', noter); photos(enBas).catch(sinon); };
+const noter = () => { geste = performance.now(); };
+const guetteur = new IntersectionObserver(([e]) => { if (e.isIntersecting) preparerPhotos(); }, { rootMargin: '150% 0px' });
+addEventListener('scroll', noter, { passive: true });
+(async () => {
+  const pris = () => page.hidden || page.inert || 'attendre' in page.dataset || 'suite' in page.dataset || window.Pages?.occupe;
+  for (let calmeDepuis = 0; !lancees && calmeDepuis < 700;) { await new Promise(r => setTimeout(r, 100)); calmeDepuis = pris() ? 0 : Math.min(calmeDepuis + 100, performance.now() - geste); }
+  preparerPhotos();
+})();
+guetteur.observe(enBas);
