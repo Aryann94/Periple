@@ -9,8 +9,9 @@ const CONTOUR = 0.03;
 const OMBRE   = [-0.035, 0.07];                            // extrusion : vers la gauche et vers le bas
 const MARGE   = 0.13;                                      // place autour de la lettre pour le contour et l'extrusion
 const DPR_MAX = 2;
-// Le P du logo (img/logo.svg), à la place d'une lettre : ses bords dans le dessin d'origine, et la même recette par-dessus
-const LOGO = { trace: new Path2D('M7 11L27.5 7.5C5 13.5289 3 15.5553 3 29L6.60676 28.5492C9.11657 28.2354 11 26.1019 11 23.5726V21C11 19.3431 12.3431 18 14 18H21H23C26.3137 18 29 15.3137 29 12C29 7.58172 25.4183 4 21 4H20H7V11Z'), gauche: 3, large: 26, haut: 25, bas: 29 };
+// Le P du logo (img/logo.svg), à la place d'une lettre : ses bords dans le dessin d'origine, et la même recette par-dessus.
+// Le fichier a un trait de 1 autour de la forme : il referme la pointe de l'entaille, donc on le peint aussi
+const LOGO = { trace: new Path2D('M7 11L27.5 7.5C5 13.5289 3 15.5553 3 29L6.60676 28.5492C9.11657 28.2354 11 26.1019 11 23.5726V21C11 19.3431 12.3431 18 14 18H21H23C26.3137 18 29 15.3137 29 12C29 7.58172 25.4183 4 21 4H20H7V11Z'), trait: 1, gauche: 2.5, large: 27, haut: 26, bas: 29.5 };
 
 const police = px => `400 ${px}px Evori`;
 const mesure = document.createElement('canvas').getContext('2d');
@@ -26,7 +27,15 @@ function peindre(lettre, px) {
   const cv = lettre.querySelector('canvas'), g = cv.getContext('2d');
   // Écrire la lettre, ou poser le logo à sa place. Le tracé est mis à sa taille d'abord : agrandir le canvas agrandirait aussi le dégradé
   const pose = (x, yy) => { const t = new Path2D(); t.addPath(LOGO.trace, new DOMMatrix([ech, 0, 0, ech, x - LOGO.gauche * ech, yy - LOGO.bas * ech])); return t; };
-  const plein = (c, x, yy) => (logo ? c.fill(pose(x, yy)) : c.fillText(l, x, yy)), contour = (c, x, yy) => (logo ? c.stroke(pose(x, yy)) : c.strokeText(l, x, yy));
+  const plein = (c, x, yy) => {
+    if (!logo) return c.fillText(l, x, yy);
+    const t = pose(x, yy);
+    c.save(); c.strokeStyle = c.fillStyle; c.lineWidth = LOGO.trait * ech; c.lineJoin = 'miter'; c.miterLimit = 4; c.fill(t); c.stroke(t); c.restore();
+  };
+  const contour = (c, x, yy) => {
+    if (!logo) return c.strokeText(l, x, yy);
+    c.save(); c.lineWidth += LOGO.trait * ech; c.stroke(pose(x, yy)); c.restore();
+  };
   const L = Math.ceil(m.width) + 2 * marge, H = y + Math.ceil(m.actualBoundingBoxDescent) + marge;
   cv.width = calque.width = L; cv.height = calque.height = H;
   // Où tombe la ligne de base dans la case de la lettre (hauteur de ligne : voir .relief)
