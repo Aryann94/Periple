@@ -773,6 +773,7 @@ try {
   if (courant) page.querySelector('.decor').after(courant.canvas);
   page.append(avancee.element);
   pied = creerPied({ page, piste: racine, leve: racine, hauteur: () => innerHeight, suivante: ['passeports.html', 'Passeports'], remonter: () => defilement.vers(0), bas: () => scrollTo(0, document.documentElement.scrollHeight), auTrajet: suivrePays });
+  defilement.avantPied(racine);
   decor.nommer(new Map(D.pays.map(p => [p.iso3, p.nom])));
   ouvrirDepuisAdresse();
   const suivre = () => { if (!page.hidden && location.hash !== ancre) ouvrirDepuisAdresse(); };

@@ -2,6 +2,8 @@
 // SplitText coupe un texte en lignes et met chacune derrière un cache : la ligne monte, rien n'apparaît en fondu.
 // Aucune scène n'est épinglée par ScrollTrigger : tout tient avec position: sticky, donc la transition entre les pages reste possible.
 
+import { creerArret } from './continuer.js';
+
 export const vivant = !!(window.gsap && window.ScrollTrigger && window.SplitText && window.CustomEase)
   && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (vivant) {
@@ -82,9 +84,14 @@ export function ouvrirListe(el, duree = 2600) {
 
 // ----- Défilement -----
 let lenis = null, bornes = null, trajet = false;             // bornes : entre quelles hauteurs la molette peut aller pour l'instant. trajet : un lien fait défiler la page, rien ne l'arrête
+const pistes = [], arret = creerArret();                      // pistes : ce qui défile avant chaque pied de page (Pays, Projet). Le défilement s'arrête à leur fin, comme devant le casque
+function devantPied(d) {
+  const piste = pistes.find(p => p.offsetHeight && !p.closest('[hidden], [inert]'));
+  return !piste || arret(d, lenis, piste.offsetHeight - innerHeight);
+}
 function brider(d) {
   if (d.event.type.includes('wheel')) trajet = false;
-  if (!bornes || !d.event.type.includes('wheel') || d.event.ctrlKey || !d.deltaY) return true;
+  if (!bornes || !d.event.type.includes('wheel') || d.event.ctrlKey || !d.deltaY) return devantPied(d);
   const cible = lenis.targetScroll, voulu = d.deltaY;
   d.deltaY = Math.max(Math.min(0, bornes[0] - cible), Math.min(Math.max(0, bornes[1] - cible), voulu));
   if (Math.abs(d.deltaY) > 0.5) return true;
@@ -97,6 +104,7 @@ export const defilement = {
     lenis = new Lenis({ lerp: LERP, virtualScroll: brider });
     lenis.on('scroll', ScrollTrigger.update);
   },
+  avantPied(piste) { pistes.push(piste); },
   mesurer() { lenis?.resize(); },                             // la page a changé de hauteur : Lenis ne le voit sinon qu'un peu plus tard
   placer(y) { if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo(0, y); },      // tout de suite, pour suivre un élément qui change de hauteur
   fermer() { lenis?.destroy(); lenis = bornes = null; trajet = false; },

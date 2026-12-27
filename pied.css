@@ -8,12 +8,14 @@ html:not(.is-arriving) .page-accueil .hero { background: var(--sky-mid); }      
   box-shadow: 0 4px 0 var(--sand), 0 8px 0 var(--key-shade), 0 14px 0 var(--ink);
 }
 
-/* Au doigt : l'élan s'arrête devant le casque, et le geste suivant soulève l'écran. À la molette, c'est scroll.js.
+/* Au doigt : l'élan s'arrête devant le casque, ou au bas de la page, et le geste suivant la soulève. À la molette, c'est continuer.js.
    Coupé pendant un trajet automatique (lenis-smooth), qui avance image par image et resterait accroché. */
 .cran { position: absolute; left: 0; bottom: 0; width: 1px; height: var(--ecran); pointer-events: none; }
 @media (hover: none) and (pointer: coarse) {
   html:has(.page-accueil:not([hidden], [inert])):not(.is-arriving, .lenis-smooth) { scroll-snap-type: y proximity; }
   .cran { scroll-snap-align: start; scroll-snap-stop: always; }
+  html:has(:is(.page-projet, .page-pays[data-ecran="resultat"]):not([hidden], [inert])):not(.lenis-smooth) { scroll-snap-type: y proximity; }
+  :is(.page-projet .projet, .page-pays[data-ecran="resultat"] .quiz)::after { content: ''; position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; pointer-events: none; scroll-snap-align: end; scroll-snap-stop: always; }      /* end : le bas de la page se pose au bas de l'écran, avec ou sans la barre du navigateur */
 }
 
 .page-pays[data-ecran="resultat"] .quiz { overflow: clip; background: var(--cream); }

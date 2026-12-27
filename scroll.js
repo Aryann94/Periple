@@ -2,8 +2,7 @@
 const Scroll = (() => {
   const LENIS_LERP = 0.1;                                     // douceur : plus petit = plus doux, plus long
   const DIVE_TIME  = 2.8;                                     // durée du défilement automatique (aller ou retour), en secondes
-  const CRAN = { silence: 180, loin: 24, reprise: 700, elan: 1.8 };   // l'arrêt devant le casque : ms sans molette pour repartir, px d'écart accepté, puis ms et force d'une nouvelle poussée au pavé tactile
-  const state = { zoom: 0, leve: 0, smooth: undefined, unlock() {}, dive() {}, back() {}, bas() {}, remonter() {} };   // zoom : 0 = hero, 1 = casque plein écran. leve : 1 = le pied de page est découvert (pied.js)
+  const state = { zoom: 0, leve: 0, smooth: undefined, unlock() {}, dive() {}, back() {}, bas() {}, remonter() {}, arret: null };   // zoom : 0 = hero, 1 = casque plein écran. leve : 1 = le pied de page est découvert (pied.js). arret : l'arrêt devant le casque (pied-accueil.js)
 
   history.scrollRestoration = 'manual';                       // un rechargement repart toujours du haut
   if (!document.documentElement.classList.contains('en-transition')) scrollTo(0, 0);   // sinon l'autre page, encore visible, sauterait en haut
@@ -18,23 +17,9 @@ const Scroll = (() => {
   let lenis = null, unlocked = false, active = true;          // active : l'accueil est la page affichée
   let going = false;                                          // trajet au clavier en cours : appuyer encore sur Tab ne le relance pas
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // ----- L'arrêt devant le casque : un même geste ne va pas de la chute au pied de page. On s'arrête, puis le geste suivant soulève l'écran -----
-  // Molette, pavé tactile et touches (sauf Fin, qui demande le bas) ici. Au doigt, c'est le CSS (.cran, dans pied.css).
-  let quand = 0, force = 0, arrivee = 0;
-  function arreter(d) {
-    const e = d.event, touche = e.type === 'keydown';
-    if (!(touche ? e.key !== 'End' : e.type.includes('wheel')) || e.ctrlKey || !lenis || lenis.isStopped) return true;
-    const t = performance.now(), pause = touche ? !e.repeat : t - quand > CRAN.silence, poussee = !touche && d.deltaY < 60 && d.deltaY > force * CRAN.elan + 3, fin = track.end, cible = lenis.targetScroll;
-    quand = t; force = Math.abs(d.deltaY);
-    if (d.deltaY <= 0 || cible > fin + 1) return true;
-    if (cible < fin - 1) { arrivee = t; d.deltaY = Math.min(d.deltaY, fin - cible); return true; }
-    if (lenis.animatedScroll > fin - CRAN.loin && (pause || (poussee && t - arrivee > CRAN.reprise))) return true;
-    if (e.cancelable) e.preventDefault();
-    return false;
-  }
   function smoothScroll() {
     if (!window.Lenis || reduce || lenis) return;
-    lenis = new Lenis({ lerp: LENIS_LERP, smoothKeyboard: true, virtualScroll: arreter });
+    lenis = new Lenis({ lerp: LENIS_LERP, smoothKeyboard: true, virtualScroll: d => state.arret?.(d, lenis, track.end) ?? true });
     lenis.on('scroll', ScrollTrigger.update);                 // ScrollTrigger suit la position lissée
     lenis.on('virtual-scroll', ({ deltaY }) => { if (deltaY) going = false; });   // un geste interrompt le trajet, et Lenis ne prévient alors pas qu'il est fini
     if (!unlocked) lenis.stop();                              // bloqué jusqu'au freinage de l'astronaute

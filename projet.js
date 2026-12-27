@@ -58,7 +58,7 @@ Promise.all([
   document.fonts.ready,
 ]).then(() => { if (ancre && !bouge && !page.hidden && !page.inert) ancre.scrollIntoView({ behavior: 'auto' }); });
 
-{ const main = page.querySelector('.projet'); creerPied({ page, piste: main, leve: main, hauteur: () => innerHeight, suivante: ['index.html', 'Accueil'], remonter: () => defilement.vers(0), bas: () => scrollTo(0, document.documentElement.scrollHeight) }); }
+{ const main = page.querySelector('.projet'); creerPied({ page, piste: main, leve: main, hauteur: () => innerHeight, suivante: ['index.html', 'Accueil'], remonter: () => defilement.vers(0), bas: () => scrollTo(0, document.documentElement.scrollHeight) }); defilement.avantPied(main); }
 
 // Les photos sont en bas. Leur galerie se prépare au premier moment calme après l'ouverture : sinon ce travail tombe pendant que la caméra glisse vers les données. Qui défile sans s'arrêter la lance en approchant
 creerCiel(page);

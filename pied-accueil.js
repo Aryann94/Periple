@@ -1,5 +1,6 @@
 // ===== Le pied de page de l'accueil : l'écran du casque se soulève et le découvre (pied.js) =====
 import { creerPied } from './pied.js';
+import { creerArret } from './continuer.js';
 
 const page = document.querySelector('.page-accueil'), hero = page.querySelector('.hero');
 const pied = creerPied({
@@ -9,5 +10,6 @@ const pied = creerPied({
   bas: () => window.Scroll?.bas?.(),
   auTrajet: p => { if (window.Scroll) Scroll.leve = p; },      // le casque se retire : la scène rend ses aigus à la musique
 });
+if (window.Scroll) Scroll.arret = creerArret();      // le défilement s'arrête devant le casque avant de soulever l'écran
 // Au clavier, revenir dans la scène la remet en place
 hero.addEventListener('focusin', e => { if (pied.decouvert > 0.02 && e.target.matches(':focus-visible')) window.Scroll?.dive?.(); });

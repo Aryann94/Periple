@@ -12,6 +12,25 @@ function pris(ev) {
   return false;
 }
 
+// ----- L'arrêt avant le pied de page : un même geste ne va pas de la page au pied. On s'arrête, puis le geste suivant la soulève -----
+// Molette, pavé tactile et touches (sauf Fin, qui demande le bas) ici. Au doigt, c'est le CSS (pied.css). L'accueil l'appelle dans scroll.js, les autres pages dans quiz-mouvement.js
+const CRAN = { silence: 180, loin: 24, reprise: 700, elan: 1.8 };      // ms sans molette pour repartir, px d'écart accepté, puis ms et force d'une nouvelle poussée au pavé tactile
+// d : le geste donné par Lenis. fin : la hauteur où le pied commence à se découvrir. Rend false quand le geste est arrêté
+export function creerArret() {
+  let quand = 0, force = 0, arrivee = 0;
+  return (d, lenis, fin) => {
+    const e = d.event, touche = e.type === 'keydown';
+    if (!(touche ? e.key !== 'End' : e.type.includes('wheel')) || e.ctrlKey || !lenis || lenis.isStopped) return true;
+    const t = performance.now(), pause = touche ? !e.repeat : t - quand > CRAN.silence, poussee = !touche && d.deltaY < 60 && d.deltaY > force * CRAN.elan + 3, cible = lenis.targetScroll;
+    quand = t; force = Math.abs(d.deltaY);
+    if (d.deltaY <= 0 || cible > fin + 1) return true;
+    if (cible < fin - 1) { arrivee = t; d.deltaY = Math.min(d.deltaY, fin - cible); return true; }
+    if (lenis.animatedScroll > fin - CRAN.loin && (pause || (poussee && t - arrivee > CRAN.reprise))) return true;
+    if (e.cancelable) e.preventDefault();
+    return false;
+  };
+}
+
 // prudent() : la page ne défile pas, donc un premier coup de molette ou de pavé tactile est peut-être un hasard. Il faut un deuxième geste, ou une molette tenue
 // lien : la touche, avec un <i> pour la couleur. enBas() : plus rien à défiler. amorce() : de 0 à 1, ce qui est déjà rempli en approchant du bas. doigt : au doigt aussi
 export function continuer({ lien, enBas, amorce = () => 0, doigt = true, prudent = () => false }) {
