@@ -3,7 +3,7 @@
 const BLOCAGE = 50, VUES = 90, RYTHME = 250;       // ms ; images dans le petit graphique ; ms entre deux mises à jour
 const boite = Object.assign(document.createElement('button'), { type: 'button', title: 'Le chargement n’est pas compté. Un clic remet à zéro.' });
 boite.innerHTML = '<b style="font-size:18px"></b> images par seconde <canvas width="90" height="22" style="float:right"></canvas><br><span></span>';
-boite.style.cssText = 'position:fixed;z-index:99;top:12px;right:12px;width:270px;padding:6px 10px;font:600 12px/1.35 var(--font-text);text-align:left;color:var(--ink);background:var(--cream);border:2px solid var(--ink);border-radius:10px;cursor:pointer';
+boite.style.cssText = 'position:fixed;z-index:1200;top:12px;right:12px;width:270px;padding:6px 10px;font:600 12px/1.35 var(--font-text);text-align:left;color:var(--ink);background:var(--cream);border:2px solid var(--ink);border-radius:10px;cursor:pointer';
 document.body.append(boite);
 const [chiffre, dessin, , bilan] = boite.children, crayon = dessin.getContext('2d'), encre = getComputedStyle(boite).color;
 let images = [], avant = 0, ecrit = 0, pire = 0, blocages = 0;

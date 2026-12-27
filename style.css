@@ -42,6 +42,7 @@ html.lenis-stopped { overflow: clip; }                  /* le défilement doux (
 .trans-encre { background: var(--ink); }
 .trans-sable { background: var(--sand); }                    /* la bande d'ombre des lettres du titre */
 .en-transition body { overflow: clip; }
+.en-transition .page:not(.page--entre) { will-change: transform; }      /* elle recule un peu : sur sa couche, elle n'est pas redessinée à chaque image */
 
 /* Une arrivée directe, le temps que la page se prépare : le logo sur une touche, qui s'enfonce et remonte. navigation.js ouvre ensuite la page */
 .chargeur { position: fixed; inset: 0; z-index: 960; display: grid; place-items: center; background: var(--cream); }

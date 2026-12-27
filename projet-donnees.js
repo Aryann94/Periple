@@ -37,7 +37,7 @@ export async function creerSuite(outils) {
       const e = part(GLISSE, s - panneau.ecrans), chemin = panneau.avancer(dt, s, e > 0.3 ? null : souris), ici = e > 0;
       place.x = entre(panneau.place.x, but, e); place.y = panneau.place.y; arrive = e > 0.95;
       const px = H / (2 * Math.tan(camera.fov * Math.PI / 360) * (camera.position.z - MUR.z)), x = (but - place.x) * px;      // à la distance du mur
-      if ((ici || etait) && x !== avant) mur.style.setProperty('--x', `${x.toFixed(1)}px`);
+      if ((ici || etait) && x !== avant) mur.style.setProperty('--pj-x', `${x.toFixed(1)}px`);
       etait = ici;      // remonter d'un coup : il faut encore ranger les fiches, une fois
       // Quand le mur s'arrête, les fiches se balancent un peu
       vitesse += ((avant === null ? 0 : (x - avant) / Math.max(dt, 1e-3)) - vitesse) * Math.min(1, dt * 12); avant = x; if (Math.abs(vitesse) < 2) vitesse = 0;      // sans ce seuil, elle n'atteint jamais zéro et tout se redessine sans fin

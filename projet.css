@@ -107,11 +107,12 @@
 
 /* ----- Données : les fichiers accrochés au mur (projet-donnees.js) ----- */
 .pj-accroche { --e: calc(var(--ecran) / 100); box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: calc(var(--e) * 3); padding: calc(var(--e) * 5) max(var(--gutter), 88px) calc(var(--e) * 2); }
+@property --pj-x { syntax: '*'; inherits: false; }      /* sans héritage : sinon les 12 fiches entières sont recalculées à chaque image pendant que le mur glisse */
 .pj-ancre { display: block; }
 @media (prefers-reduced-motion: no-preference) {
   :is(.avec-valise, [data-attendre]) .pj-ancre { position: absolute; top: calc(var(--ecran) * 15.15 * var(--pas)); }
   :is(.avec-valise, [data-attendre]) .pj-donnees { position: sticky; top: 0; height: var(--ecran); margin-top: calc(-1 * var(--ecran)); overflow: clip; pointer-events: none; }      /* par-dessus la scène, collée comme elle */
-  :is(.avec-valise, [data-attendre]) .pj-accroche { height: 100%; translate: var(--x, 110vw) 0; }
+  :is(.avec-valise, [data-attendre]) .pj-accroche { height: 100%; translate: var(--pj-x, 110vw) 0; }
   .avec-valise .pj-donnees a { pointer-events: auto; }
   .avec-valise .pj-accroche { will-change: translate; }      /* préparé d'avance : sinon l'image saute quand les fiches entrent */
   .avec-valise .pj-carte { will-change: rotate; }

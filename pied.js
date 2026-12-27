@@ -13,6 +13,7 @@ const VAGUE   = 0.3;                   // hauteur de la route, de part et d'autr
 const TIRET   = [11, 12];              // px : un trait, un vide
 const BOUCLE  = 180;                   // px : place à droite du mot à partir de laquelle la route fait une boucle
 const AVION   = [44, 84];              // px : longueur, sur téléphone et sur grand écran
+const CALME   = 500;                   // ms sans geste avant de peindre les lettres d'un pied encore couvert
 const DES     = 0.6;                   // la touche de la page suivante commence à se remplir à cette part du trajet
 const calme   = !window.gsap || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -155,6 +156,23 @@ export function creerPied({ page, piste, leve, hauteur, suivante, remonter, bas,
   // ----- La page suivante : la touche commence à se remplir pendant que le pied finit de se découvrir (continuer.js) -----
   const suite = continuer({ lien, enBas: () => !page.hidden && !page.inert && vu && scrollY >= document.documentElement.scrollHeight - innerHeight - 2, amorce: () => (dernier - DES) / (1 - DES) });
 
+  // ----- Rangé : tant que la page le couvre, le pied n'est pas peint. Ses grandes lettres prenaient 0,1 s à chaque arrivée sur la page, pour rien -----
+  // Elles reviennent une par une, dans un moment calme ou en approchant du bas. S'il se découvre avant, tout revient d'un coup
+  let range = 0, geste = performance.now();      // range : 0 = montré. Sinon le numéro du rangement en cours
+  for (const t of ['scroll', 'wheel', 'pointermove', 'touchmove']) addEventListener(t, () => { geste = performance.now(); }, { passive: true });
+  function montrer() { range = 0; pied.style.visibility = ''; for (const l of lettres) l.style.visibility = ''; }
+  async function ranger() {
+    const moi = range = performance.now(), pause = ms => new Promise(r => setTimeout(r, ms));
+    pied.style.visibility = 'hidden';
+    const attendre = () => page.hidden || page.inert || page.matches('[data-attendre], [data-suite]') || !vu || window.Pages?.occupe || document.documentElement.classList.contains('is-arriving') || (performance.now() - geste < CALME && scrollY < M.course - M.ecran * 1.5);
+    for (const l of [...lettres, null]) {
+      do await pause(30); while (range === moi && attendre());
+      if (range !== moi) return;
+      if (l) l.style.visibility = 'visible'; else montrer();
+    }
+  }
+  addEventListener('keydown', e => { if (range && e.key === 'Tab') montrer(); });      // caché, ses liens ne peuvent pas être atteints au clavier
+
   // ----- À chaque image, seulement quand la hauteur a changé. Pendant une transition, la page défile dans son propre cadre -----
   let eau = null;
   function image(_, ms = 16) {
@@ -165,6 +183,7 @@ export function creerPied({ page, piste, leve, hauteur, suivante, remonter, bas,
     const p = borner((y - M.course) / M.ecran);
     document.documentElement.classList.toggle('au-pied', p > 0.35 && !page.inert);      // au téléphone, le menu du bas se range (style.css)
     const bouge = Math.abs(p - dernier) > 1e-4;
+    if (p > 0 && range) montrer();
     if (bouge) dessiner(dernier = p);
     if (p > 0 || bouge || suite.vif) suite.avancer(ms / 1000);      // loin du pied, rien à mesurer
     if (p > 0) eau?.avancer(ms / 1000);
@@ -172,15 +191,13 @@ export function creerPied({ page, piste, leve, hauteur, suivante, remonter, bas,
   const taille = new ResizeObserver(() => { mesurer(); image(); });
   for (const e of [pied, titre, titre.querySelector('.mot'), piste]) taille.observe(e);      // la page Projet grandit quand ses photos arrivent, et le mot s'élargit quand la police arrive
   addEventListener('resize', () => { mesurer(); image(); });
-  page.addEventListener('page:entree', () => { mesurer(); image(); });
+  page.addEventListener('page:entree', () => { ranger(); mesurer(); image(); });
   page.addEventListener('page:sortie', () => document.documentElement.classList.remove('au-pied'));
-  mesurer(); image();
+  ranger(); mesurer(); image();
   if (window.gsap) gsap.ticker.add(image); else addEventListener('scroll', () => image(), { passive: true });
 
   // L'eau que la souris remue, comme partout sur le site. La préparer bloque l'écran 0,1 s : on attend que l'astronaute soit posé et que rien ne bouge depuis une seconde
   (async () => {
-    let geste = performance.now();
-    for (const t of ['scroll', 'wheel', 'pointermove', 'touchmove']) addEventListener(t, () => { geste = performance.now(); }, { passive: true });
     while (document.documentElement.classList.contains('is-arriving') || page.hidden || page.matches('[data-attendre], [data-suite]') || !vu || window.Pages?.occupe || performance.now() - geste < 1000) await new Promise(r => setTimeout(r, 200));
     eau = creerTrace({ classe: 'pied-eau', teinte: couleur('--ink') });
     if (eau) pied.prepend(eau.canvas);
